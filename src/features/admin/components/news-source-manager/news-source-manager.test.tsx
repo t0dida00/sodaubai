@@ -6,6 +6,7 @@ import { newsSource } from "@/test/admin-fixtures";
 import { NewsSourceManager } from "./news-source-manager";
 
 vi.mock("@/features/admin/actions", () => ({
+  importNewsSources: vi.fn(),
   saveNewsSource: vi.fn(async () => ({ doneAt: 1 })),
   setNewsSourceActive: vi.fn(async () => ({ doneAt: 1 })),
 }));

@@ -6,15 +6,22 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { AdminApiError, UNREACHABLE_MESSAGE, adminApi, type LogDateRange } from "@/server/admin-api";
 import { HOME_PATH, LOGIN_PATH, clearSession, getSessionToken, requireToken, saveSession } from "@/server/admin-session";
 import { PUBLIC_POSTS_TAG, clientIp } from "@/server/backend";
+import { parseChannelCsv } from "./lib/channel-csv";
+import { parseNewsSourceCsv } from "./lib/news-source-csv";
+import { parseBotCsv } from "./lib/bot-csv";
 import { LOG_PAGE_SIZE } from "@/lib/constants";
 import type {
   ActivityCategory,
   AdminPost,
   AdminState,
+  BotImportResult,
   BotInput,
+  ChannelImportResult,
   ChannelInput,
   CrawlOutcome,
   CrawlStatus,
+  ImportRowError,
+  NewsSourceImportResult,
   NewsSourceInput,
   PostRequestStatus,
   Removal,
@@ -133,6 +140,33 @@ export async function setChannelActive(id: string, input: ChannelInput): Promise
   return saveChannelInput(id, input);
 }
 
+/** The largest CSV file an import reads. */
+const MAX_IMPORT_BYTES = 1024 * 1024;
+
+/**
+ * Adds the channels of a CSV file (form field "file"), all or nothing: `created` when they were added, otherwise
+ * `errors` line by line (from reading the file or from the backend's checks), or `error` for the file as a whole.
+ */
+export async function importChannels(fd: FormData): Promise<ActionState & { created?: number; errors?: ImportRowError[] }> {
+  const token = await requireToken();
+  const file = fd.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a CSV file" };
+  if (file.size > MAX_IMPORT_BYTES) return { error: "The file is larger than 1 MB" };
+  const { rows, errors } = parseChannelCsv(await file.text());
+  if (errors.length > 0) return { errors };
+  if (rows.length === 0) return { error: "The file has no channels" };
+  let result: ChannelImportResult;
+  try {
+    result = await adminApi.importChannels(token, rows);
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+  if (result.errors.length > 0) return { errors: result.errors };
+  // Channels are listed on the public site (/meta)
+  updateTag(PUBLIC_POSTS_TAG);
+  return { created: result.created, doneAt: Date.now() };
+}
+
 async function saveChannelInput(id: string | null, input: ChannelInput) {
   return change(
     (token) => (id ? adminApi.updateChannel(token, id, input) : adminApi.createChannel(token, input)),
@@ -148,6 +182,29 @@ export async function saveNewsSource(id: number | null, _prev: ActionState, fd: 
 /** Pauses or resumes a news source, keeping its name and domain. */
 export async function setNewsSourceActive(id: number, input: NewsSourceInput): Promise<ActionState> {
   return saveNewsSourceInput(id, input);
+}
+
+/**
+ * Adds the news sites of a CSV file (form field "file"), all or nothing: `created` when they were added, otherwise
+ * `errors` line by line, or `error` for the file as a whole. News sites are not public: only the page is refreshed.
+ */
+export async function importNewsSources(fd: FormData): Promise<ActionState & { created?: number; errors?: ImportRowError[] }> {
+  const token = await requireToken();
+  const file = fd.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a CSV file" };
+  if (file.size > MAX_IMPORT_BYTES) return { error: "The file is larger than 1 MB" };
+  const { rows, errors } = parseNewsSourceCsv(await file.text());
+  if (errors.length > 0) return { errors };
+  if (rows.length === 0) return { error: "The file has no news sites" };
+  let result: NewsSourceImportResult;
+  try {
+    result = await adminApi.importNewsSources(token, rows);
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+  if (result.errors.length > 0) return { errors: result.errors };
+  refresh();
+  return { created: result.created, doneAt: Date.now() };
 }
 
 async function saveNewsSourceInput(id: number | null, input: NewsSourceInput) {
@@ -212,6 +269,30 @@ export async function crawlStatus(): Promise<{ crawls?: CrawlStatus[] }> {
  */
 export async function loginBot(id: number): Promise<ActionState> {
   return change((token) => adminApi.loginBot(token, id));
+}
+
+/**
+ * Adds the crawler accounts of a CSV file (form field "file"), all or nothing, paused: `created` when they were
+ * added, otherwise `errors` line by line (from reading the file or from the backend's checks), or `error` for the
+ * file as a whole.
+ */
+export async function importBots(fd: FormData): Promise<ActionState & { created?: number; errors?: ImportRowError[] }> {
+  const token = await requireToken();
+  const file = fd.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a CSV file" };
+  if (file.size > MAX_IMPORT_BYTES) return { error: "The file is larger than 1 MB" };
+  const { rows, errors } = parseBotCsv(await file.text());
+  if (errors.length > 0) return { errors };
+  if (rows.length === 0) return { error: "The file has no accounts" };
+  let result: BotImportResult;
+  try {
+    result = await adminApi.importBots(token, rows);
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+  if (result.errors.length > 0) return { errors: result.errors };
+  refresh();
+  return { created: result.created, doneAt: Date.now() };
 }
 
 export async function saveSettings(_prev: ActionState, fd: FormData): Promise<ActionState> {

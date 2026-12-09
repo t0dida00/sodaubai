@@ -10,6 +10,7 @@ import type { NewsSource, NewsSourceInput } from "@/types/admin";
 import { saveNewsSource, setNewsSourceActive, type ActionState } from "../../actions";
 import { Field, inputClass } from "../fields";
 import { Pill } from "../marks";
+import { NewsSourceCsv } from "./news-source-csv";
 
 /**
  * News sites the AI searches for reputable articles about an incident: add one, edit one in place,
@@ -22,15 +23,18 @@ export function NewsSourceManager({ sources }: { sources: NewsSource[] }) {
 
   return (
     <>
-      <div className="mt-3 flex items-center justify-between gap-3 border-b border-line pb-3">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <p className="text-sm text-muted">
           {sources.filter((s) => s.active).length} in use · {sources.length} sites
         </p>
-        {editing !== "new" && (
-          <Button variant="primary" onClick={() => setEditing("new")}>
-            <PlusIcon size={16} weight="bold" aria-hidden /> Add news site
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <NewsSourceCsv count={sources.length} />
+          {editing !== "new" && (
+            <Button variant="primary" onClick={() => setEditing("new")}>
+              <PlusIcon size={16} weight="bold" aria-hidden /> Add news site
+            </Button>
+          )}
+        </div>
       </div>
 
       {editing === "new" && (

@@ -39,6 +39,24 @@ export function formatLogTime(iso: string) {
 }
 
 /** 2400 → "2,4K", 386 → "386" */
+/**
+ * Name of an exported file: "<Section>_Export_dd-mm-yyyy-HH-mm.<extension>" in Vietnam time, e.g.
+ * exportFileName("Channels", new Date()) → "Channels_Export_09-12-2026-17-45.csv".
+ */
+export function exportFileName(section: string, at: Date, extension = "csv") {
+  const parts = new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: TZ,
+  }).formatToParts(at);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${section}_Export_${part("day")}-${part("month")}-${part("year")}-${part("hour")}-${part("minute")}.${extension}`;
+}
+
 export function formatCount(n: number) {
   if (n < 1000) return String(n);
   if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} Tr`;

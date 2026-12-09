@@ -11,6 +11,7 @@ import type { BotAccount } from "@/types/admin";
 import { loginBot, saveBot, setBotStatus, type ActionState } from "../../actions";
 import { Field, inputClass } from "../fields";
 import { BotStatusBadge } from "../marks";
+import { BotCsv } from "./bot-csv";
 
 const needsPerson = (b: BotAccount) => b.status === "checkpoint" || b.status === "error";
 
@@ -25,15 +26,18 @@ export function BotManager({ bots }: { bots: BotAccount[] }) {
 
   return (
     <>
-      <div className="mt-5 flex items-center justify-between gap-3 border-b border-line pb-3">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <p className="text-sm text-muted">
           {bots.filter((b) => b.status === "active").length} active · {bots.length} accounts
         </p>
-        {editing !== "new" && (
-          <Button variant="primary" onClick={() => setEditing("new")}>
-            <PlusIcon size={16} weight="bold" aria-hidden /> Add account
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <BotCsv count={bots.length} />
+          {editing !== "new" && (
+            <Button variant="primary" onClick={() => setEditing("new")}>
+              <PlusIcon size={16} weight="bold" aria-hidden /> Add account
+            </Button>
+          )}
+        </div>
       </div>
 
       {editing === "new" && (

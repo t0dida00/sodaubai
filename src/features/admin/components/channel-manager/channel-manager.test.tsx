@@ -8,6 +8,7 @@ import { useCrawlWatchStore } from "../../store/crawl-watch-store";
 import { ChannelManager } from "./channel-manager";
 
 vi.mock("@/features/admin/actions", () => ({
+  importChannels: vi.fn(),
   saveChannel: vi.fn(async () => ({ doneAt: 1 })),
   setChannelActive: vi.fn(async () => ({ doneAt: 1 })),
   crawlChannel: vi.fn(async () => ({ doneAt: 1 })),

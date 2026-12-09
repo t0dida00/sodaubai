@@ -10,6 +10,7 @@ vi.mock("@/features/admin/actions", () => ({
   saveBot: vi.fn(async () => ({ doneAt: 1 })),
   setBotStatus: vi.fn(async () => ({ doneAt: 1 })),
   loginBot: vi.fn(async () => ({ doneAt: 1 })),
+  importBots: vi.fn(async () => ({})),
 }));
 
 const blocked = bot({

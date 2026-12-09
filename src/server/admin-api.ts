@@ -8,8 +8,12 @@ import type {
   AdminState,
   AutomationOverview,
   BotAccount,
+  BotImportResult,
+  BotImportRow,
   BotInput,
   Channel,
+  ChannelImportResult,
+  ChannelImportRow,
   ChannelInput,
   CrawlLog,
   CrawlOutcome,
@@ -18,6 +22,8 @@ import type {
   LinkInput,
   NewPostInput,
   NewsSource,
+  NewsSourceImportResult,
+  NewsSourceImportRow,
   NewsSourceInput,
   PostRequestList,
   PostRequestStatus,
@@ -113,6 +119,29 @@ async function request<T>(
   return data as T;
 }
 
+/**
+ * GET a file the backend builds (a CSV export): its response as it is, to be passed on to the browser. Errors are
+ * AdminApiErrors, as with request().
+ */
+async function download(path: string, token: string): Promise<Response> {
+  if (!adminEnabled()) throw new AdminApiError(503, NO_BACKEND_MESSAGE);
+  await io();
+  const headers = backendHeaders(undefined, { authorization: `Bearer ${token}` });
+  let res: Response;
+  try {
+    res = await fetch(`${backendApiUrl()}/admin${path}`, { headers, cache: "no-store" });
+  } catch (error) {
+    console.error(`admin API GET ${path} failed`, error);
+    throw new AdminApiError(503, UNREACHABLE_MESSAGE);
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    const message = typeof data?.error === "string" ? data.error : UNREACHABLE_MESSAGE;
+    throw new AdminApiError(res.status, SHARED_MESSAGES[message] ?? message);
+  }
+  return res;
+}
+
 const postPath = (id: string) => `/posts/${encodeURIComponent(id)}`;
 
 /** Monitor: calendar days (YYYY-MM-DD, Vietnam time, both included) a log is limited to; an absent end is open. */
@@ -155,6 +184,9 @@ export const adminApi = {
     request<{ id: string }>("/channels", { method: "POST", token, body: input }),
   updateChannel: (token: string, id: string, input: ChannelInput) =>
     request<{ id: string }>(`/channels/${encodeURIComponent(id)}`, { method: "PUT", token, body: input }),
+  /** Adds channels in bulk, all or nothing (see ChannelImportResult). */
+  importChannels: (token: string, rows: ChannelImportRow[]) =>
+    request<ChannelImportResult>("/channels/import", { method: "POST", token, body: { rows } }),
   /** Queues a crawl of the channel; the backend answers at once and crawls in the background (see Channel.crawlState). */
   crawlChannel: (token: string, id: string) =>
     request<{ queued: boolean }>(`/channels/${encodeURIComponent(id)}/crawl`, { method: "POST", token }),
@@ -164,6 +196,9 @@ export const adminApi = {
     request<{ id: number }>("/news-sources", { method: "POST", token, body: input }),
   updateNewsSource: (token: string, id: number, input: NewsSourceInput) =>
     request<{ id: number }>(`/news-sources/${id}`, { method: "PUT", token, body: input }),
+  /** Adds news sites in bulk, all or nothing (see NewsSourceImportResult). */
+  importNewsSources: (token: string, rows: NewsSourceImportRow[]) =>
+    request<NewsSourceImportResult>("/news-sources/import", { method: "POST", token, body: { rows } }),
 
   listBots: (token: string) => request<BotAccount[]>("/bots", { token }),
   createBot: (token: string, input: BotInput) => request<BotAccount>("/bots", { method: "POST", token, body: input }),
@@ -171,6 +206,11 @@ export const adminApi = {
     request<BotAccount>(`/bots/${id}`, { method: "PUT", token, body: input }),
   /** Opens a login window on the backend's machine and waits (minutes) until a person has logged the account in. */
   loginBot: (token: string, id: number) => request<void>(`/bots/${id}/login`, { method: "POST", token }),
+  /** Adds accounts in bulk, all or nothing (see BotImportResult); they start paused. */
+  importBots: (token: string, rows: BotImportRow[]) =>
+    request<BotImportResult>("/bots/import", { method: "POST", token, body: { rows } }),
+  /** The accounts as a CSV file, built by the backend. */
+  exportBots: (token: string) => download("/bots/export", token),
 
   automation: (token: string) => request<AutomationOverview>("/automation", { token }),
 
@@ -209,6 +249,12 @@ export const adminApi = {
     if (range.to) params.set("to", range.to);
     return request<ActivityLog>(`/monitor/activity?${params}`, { token });
   },
+  /**
+   * Monitor: a whole log under its filters as a CSV file built by the backend (no pages; the newest 10,000 entries
+   * at most). `params` are the log's filters: status, from, to, and category for the activity log.
+   */
+  exportLog: (token: string, log: "crawls" | "activity", params: URLSearchParams) =>
+    download(`/monitor/${log}/export?${params}`, token),
 
   setTelegramToken: (token: string, botToken: string) =>
     request<SettingsResponse>("/settings/telegram-token", { method: "PUT", token, body: { token: botToken } }),

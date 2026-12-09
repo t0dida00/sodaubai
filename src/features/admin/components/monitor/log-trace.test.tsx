@@ -186,3 +186,24 @@ describe("MonitorBoard", () => {
     expect(loadActivityLog).toHaveBeenCalledWith("takedowns", 1, { from: undefined, to: undefined, status: undefined });
   });
 });
+
+describe("Export CSV", () => {
+  it("builds the export address of a log from the filters it shows", async () => {
+    const { exportHref } = await import("./log-trace");
+    expect(exportHref({ kind: "crawl" }, { status: "", from: "", to: "" })).toBe("/admin/monitor/export?log=crawl");
+    expect(exportHref({ kind: "activity", category: "posts" }, { status: "published", from: "2026-12-01", to: "2026-12-08" })).toBe(
+      "/admin/monitor/export?log=posts&status=published&from=2026-12-01&to=2026-12-08",
+    );
+  });
+
+  it("links each log to its file, following the applied filters only", async () => {
+    vi.mocked(loadCrawlLog).mockResolvedValue({ items: [], total: 0, page: 1 });
+    render(<LogPanel source={{ kind: "crawl" }} title="Crawl log" />);
+    const link = screen.getByRole("link", { name: /export csv/i });
+    expect(link).toHaveAttribute("href", "/admin/monitor/export?log=crawl");
+    await userEvent.selectOptions(screen.getByLabelText("Status"), "failed");
+    expect(link).toHaveAttribute("href", "/admin/monitor/export?log=crawl");
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(screen.getByRole("link", { name: /export csv/i })).toHaveAttribute("href", "/admin/monitor/export?log=crawl&status=failed");
+  });
+});

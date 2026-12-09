@@ -92,6 +92,20 @@ describe("admin API client", () => {
       "/monitor/activity?category=posts&page=1&pageSize=50&status=published",
       undefined,
     ],
+    [
+      "import news sites",
+      () => adminApi.importNewsSources("tok", [{ line: 2, name: "VnExpress", domain: "vnexpress.net", active: true }]),
+      "POST",
+      "/news-sources/import",
+      { rows: [{ line: 2, name: "VnExpress", domain: "vnexpress.net", active: true }] },
+    ],
+    [
+      "import channels",
+      () => adminApi.importChannels("tok", [{ line: 2, name: "A", url: "", externalId: "", members: 0, crawlIntervalMinutes: 0, bot: "" }]),
+      "POST",
+      "/channels/import",
+      { rows: [{ line: 2, name: "A", url: "", externalId: "", members: 0, crawlIntervalMinutes: 0, bot: "" }] },
+    ],
     ["suggested posts", () => adminApi.listPostRequests("tok", "done", 2), "GET", "/post-requests?status=done&page=2", undefined],
     [
       "decide suggested posts",

@@ -13,6 +13,7 @@ import type { BotAccount, Channel, ChannelInput } from "@/types/admin";
 import { crawlChannel, saveChannel, setChannelActive, type ActionState } from "../../actions";
 import { Field, inputClass, SelectBox } from "../fields";
 import { BotStatusBadge, Pill } from "../marks";
+import { ChannelCsv } from "./channel-csv";
 
 /**
  * Source channels ("source channels", tracked groups) the crawler fetches original posts from: add one, edit one in place, pause or resume it. A paused channel is skipped by the crawler and hidden
@@ -34,15 +35,18 @@ export function ChannelManager({
 
   return (
     <>
-      <div className="mt-3 flex items-center justify-between gap-3 border-b border-line pb-3">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <p className="text-sm text-muted">
           {channels.filter((c) => c.active).length} tracked · {channels.length} channels
         </p>
-        {editing !== "new" && (
-          <Button variant="primary" onClick={() => setEditing("new")}>
-            <PlusIcon size={16} weight="bold" aria-hidden /> Add source channel
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <ChannelCsv count={channels.length} bots={bots.map((b) => b.label)} />
+          {editing !== "new" && (
+            <Button variant="primary" onClick={() => setEditing("new")}>
+              <PlusIcon size={16} weight="bold" aria-hidden /> Add source channel
+            </Button>
+          )}
+        </div>
       </div>
 
       {editing === "new" && (

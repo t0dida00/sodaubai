@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { DownloadSimpleIcon } from "@phosphor-icons/react";
+import { Button, buttonClass } from "@/components/ui/button";
 import { ACTIVITY_KIND_LABEL, CRAWL_OUTCOME_LABEL, SYSTEM_ACTOR } from "@/lib/constants";
 import { formatLogTime } from "@/lib/format";
 import type { ActivityCategory, ActivityEntry, CrawlLogEntry, CrawlOutcome } from "@/types/admin";
@@ -13,7 +14,7 @@ import { describeActivity } from "./describe";
 export type TraceSource = { kind: "crawl" } | { kind: "activity"; category: ActivityCategory };
 
 /** What a log is narrowed to: a status ("" for all) and whole days in Vietnam time ("" for open). */
-interface TraceFilters {
+export interface TraceFilters {
   status: string;
   from: string;
   to: string;
@@ -71,6 +72,15 @@ export function activityLine(e: ActivityEntry): TraceLine {
     tone: KIND_TONE[e.kind] ?? "muted",
     message: `${e.editor || SYSTEM_ACTOR} · ${what}`,
   };
+}
+
+/** The address of a log's CSV file under the filters it shows (see app/admin/(app)/monitor/export). */
+export function exportHref(source: TraceSource, filters: TraceFilters): string {
+  const params = new URLSearchParams({ log: source.kind === "crawl" ? "crawl" : source.category });
+  if (filters.status) params.set("status", filters.status);
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
+  return `/admin/monitor/export?${params}`;
 }
 
 /** The statuses a log can be filtered by. */
@@ -163,6 +173,15 @@ export function LogPanel({ source, title }: { source: TraceSource; title: string
             {rangeError}
           </span>
         )}
+        {/* The file follows the filters the list shows (Apply first), not the ones still being edited */}
+        <a
+          href={exportHref(source, applied)}
+          download
+          title={filtered ? "The entries matching the filters, as a CSV file" : "The whole log, as a CSV file"}
+          className={buttonClass("secondary", "ml-auto", "sm")}
+        >
+          <DownloadSimpleIcon size={14} aria-hidden /> Export CSV
+        </a>
       </form>
       {/* New filters are a new list: the key starts the loading again from the newest entry */}
       <TraceList key={`${applied.status}|${applied.from}|${applied.to}`} source={source} filters={applied} filtered={filtered} title={title} />

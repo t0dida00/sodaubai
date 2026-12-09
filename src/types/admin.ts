@@ -228,6 +228,41 @@ export interface ChannelInput {
   botId: number | null;
 }
 
+/** One channel of a CSV import (a line of the file); `bot` is a crawler account's name, "" for none. */
+export interface ChannelImportRow {
+  line: number;
+  name: string;
+  url: string;
+  externalId: string;
+  members: number;
+  /** 0 for the default (60). */
+  crawlIntervalMinutes: number;
+  bot: string;
+}
+
+/** Why a line of an import was refused. */
+export interface ImportRowError {
+  line: number;
+  message: string;
+}
+
+/** One news site of a CSV import (a line of the file). */
+export interface NewsSourceImportRow {
+  line: number;
+  name: string;
+  domain: string;
+  active: boolean;
+}
+
+/** Outcome of a channel import: every channel created, or none and the reasons by line. */
+export interface ChannelImportResult {
+  created: number;
+  errors: ImportRowError[];
+}
+
+/** Outcome of a news site import, as for channels. */
+export type NewsSourceImportResult = ChannelImportResult;
+
 /** A news site ("kênh báo chí") the AI searches for reputable articles about an incident. */
 export interface NewsSource {
   id: number;
@@ -271,6 +306,20 @@ export interface BotInput {
   secretRef: string;
   /** Ignored on create (new accounts start paused). */
   status: "active" | "paused";
+}
+
+/** One account of a CSV import (a line of the file). Imported accounts start paused. */
+export interface BotImportRow {
+  line: number;
+  label: string;
+  account: string;
+  secretRef: string;
+}
+
+/** Outcome of an account import: every account created, or none and the reasons by line. */
+export interface BotImportResult {
+  created: number;
+  errors: ImportRowError[];
 }
 
 export type WorkerKind = "crawler" | "analyzer" | "media";

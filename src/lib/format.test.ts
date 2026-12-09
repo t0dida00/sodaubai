@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatDate, formatDateTime, formatDayMonth, formatDecimal, formatTime } from "./format";
+import { exportFileName, formatCount, formatDate, formatDateTime, formatDayMonth, formatDecimal, formatTime } from "./format";
 
 const ISO = "2026-12-06T21:40:00+07:00";
 
@@ -38,5 +38,12 @@ describe("formatDayMonth", () => {
   it("writes a Vietnam day as dd/mm", () => {
     expect(formatDayMonth("2026-12-07")).toBe("07/12");
     expect(formatDayMonth("2026-01-31")).toBe("31/01");
+  });
+});
+
+describe("exportFileName", () => {
+  it("names an export after its section and the time in Vietnam", () => {
+    expect(exportFileName("Channels", new Date("2026-12-09T10:45:00Z"))).toBe("Channels_Export_09-12-2026-17-45.csv");
+    expect(exportFileName("NewsSites", new Date("2026-12-31T20:05:00Z"))).toBe("NewsSites_Export_01-01-2027-03-05.csv");
   });
 });
