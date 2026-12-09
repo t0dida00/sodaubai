@@ -7,6 +7,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { buttonClass } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { POST_ORIGIN_LABEL, RELEVANCE_LABEL } from "@/lib/constants";
 import { formatDateTime } from "@/lib/format";
@@ -112,17 +113,37 @@ const indexColumn = (offset: number): Column<AdminPostSummary> => ({
   cell: (_post, i) => offset + i + 1,
 });
 
+/** On a card (phones): "Original post" on the left of the actions; the table has its "Source" column instead. */
+function OriginalPostButton({ post }: { post: AdminPostSummary }) {
+  if (!sourceName(post.url)) return <span className="md:hidden" />;
+  return (
+    <a
+      href={post.url}
+      target="_blank"
+      rel="ugc nofollow noopener noreferrer"
+      aria-describedby={titleId(post)}
+      className={buttonClass("secondary", "md:hidden", "sm")}
+    >
+      Original post
+      <ArrowUpRightIcon size={13} weight="bold" aria-hidden />
+    </a>
+  );
+}
+
 const actionsColumn: Column<AdminPostSummary> = {
   key: "actions",
   header: <span className="sr-only">Actions</span>,
   className: "w-[200px] text-right",
   card: "actions",
   cell: (post) => (
-    <PostStateActions
-      id={post.id}
-      state={post.state}
-      describedBy={titleId(post)}
-    />
+    <div className="flex items-start justify-between gap-2 md:justify-end">
+      <OriginalPostButton post={post} />
+      <PostStateActions
+        id={post.id}
+        state={post.state}
+        describedBy={titleId(post)}
+      />
+    </div>
   ),
 };
 
