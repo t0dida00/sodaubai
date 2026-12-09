@@ -51,17 +51,16 @@ describe("DashboardView", () => {
     // Each draft with the classifier's label before it
     expect(within(queue).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["#", "Relevance", "Post", "Actions"]);
     expect(within(within(queue).getAllByRole("row")[1]).getAllByRole("cell")[1]).toHaveTextContent(/^(Relevant|Irrelevant|Unknown)$/);
-    // "All" means every label: the posts page would otherwise open on Relevant posts only
     expect(within(queue).getByRole("link", { name: /See all 4 posts pending review/ })).toHaveAttribute(
       "href",
-      "/admin/posts?relevance=all",
+      "/admin/posts",
     );
   });
 
-  it("ranks hot searches and hot topics with their counts", () => {
+  it("ranks hot keywords (by post views) and hot topics with their counts", () => {
     render(<DashboardView data={dashboard()} />);
-    const searches = screen.getByRole("heading", { name: "Hot search" }).closest("section") as HTMLElement;
-    expect(within(searches).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["1lừa đảo41 searches", "2spa27 searches"]);
+    const keywords = screen.getByRole("heading", { name: "Hot keywords" }).closest("section") as HTMLElement;
+    expect(within(keywords).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["1Spa mẫu K41 views", "2Quận 3, TP.HCM27 views"]);
     const topics = screen.getByRole("heading", { name: "Hot topics" }).closest("section") as HTMLElement;
     expect(within(topics).getByRole("img")).toHaveAccessibleName("Topics chart: Lừa đảo 9, Ẩm thực 4");
     const rows = within(within(topics).getByRole("table", { name: "Posts per topic" })).getAllByRole("row");
@@ -76,8 +75,8 @@ describe("DashboardView", () => {
     expect(within(activity).getByRole("img")).toHaveAccessibleName("Chart of 3 days: 29 new posts, 24 published");
     const rows = within(within(activity).getByRole("table")).getAllByRole("row");
     expect(rows.map((r) => r.textContent)).toEqual(["DayNew postsPublished", "06/122420", "05/1232", "04/1222"]);
-    const searches = screen.getByRole("heading", { name: "Hot search" }).closest("section") as HTMLElement;
-    expect(within(searches).getByRole("img")).toHaveAccessibleName("Chart of searches over 3 days: 123 in all");
+    const keywords = screen.getByRole("heading", { name: "Hot keywords" }).closest("section") as HTMLElement;
+    expect(within(keywords).getByRole("img")).toHaveAccessibleName("Chart of post views over 3 days: 180 in all");
   });
 
   it("calls out the drafts about to be rejected by the system, one line per label, linking to them", () => {
@@ -106,20 +105,20 @@ describe("DashboardView", () => {
           bots: { active: 2 },
           workers: { online: 2, total: 2 },
           reviewQueue: [],
-          hotSearches: [],
+          hotKeywords: [],
         })}
       />,
     );
     expect(screen.queryByRole("list", { name: "Needs attention" })).not.toBeInTheDocument();
     expect(screen.getByText("No posts left to review.")).toBeInTheDocument();
-    expect(screen.getByText("No searches yet.")).toBeInTheDocument();
+    expect(screen.getByText("No post views yet.")).toBeInTheDocument();
   });
 
   it("shows messages instead of empty charts when nothing happened", () => {
-    const quiet = dashboard().trend.map((d) => ({ ...d, newPosts: 0, published: 0, searches: 0 }));
-    render(<DashboardView data={dashboard({ trend: quiet, hotSearches: [], hotTopics: [], hotTags: [] })} />);
+    const quiet = dashboard().trend.map((d) => ({ ...d, newPosts: 0, published: 0, searches: 0, views: 0 }));
+    render(<DashboardView data={dashboard({ trend: quiet, hotKeywords: [], hotTopics: [], hotTags: [] })} />);
     expect(screen.getByText(/No new or published posts in the last 3 days/)).toBeInTheDocument();
-    expect(screen.getByText("No searches yet.")).toBeInTheDocument();
+    expect(screen.getByText("No post views yet.")).toBeInTheDocument();
     expect(screen.getByText("No new posts yet.")).toBeInTheDocument();
     expect(screen.getByText("No tags yet.")).toBeInTheDocument();
   });

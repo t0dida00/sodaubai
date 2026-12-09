@@ -5,15 +5,15 @@ import {
   OTHER_LABEL,
   SLICE_COLORS,
   activityOption,
-  searchesOption,
+  viewsOption,
   tagsOption,
   toSlices,
   topicsOption,
 } from "./dashboard-charts";
 
 const days = [
-  { date: "2026-12-05", newPosts: 3, published: 2, searches: 24 },
-  { date: "2026-12-06", newPosts: 24, published: 20, searches: 99 },
+  { date: "2026-12-05", newPosts: 3, published: 2, searches: 24, views: 48 },
+  { date: "2026-12-06", newPosts: 24, published: 20, searches: 99, views: 198 },
 ];
 
 // The options are plain objects; read them loosely
@@ -37,11 +37,12 @@ describe("dashboard chart options", () => {
     expect(html).toContain("<b style=\"font-variant-numeric:tabular-nums\">1,2K</b>");
   });
 
-  it("searches: one area line, no legend", () => {
-    const o = searchesOption(days) as Loose;
+  it("views: one area line, no legend", () => {
+    const o = viewsOption(days) as Loose;
     expect(o.legend).toBeUndefined();
     expect(o.series).toHaveLength(1);
-    expect(o.series[0].data).toEqual([24, 99]);
+    expect(o.series[0].name).toBe("Views");
+    expect(o.series[0].data).toEqual([48, 198]);
     expect(o.series[0].areaStyle).toBeDefined();
   });
 

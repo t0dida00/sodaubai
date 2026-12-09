@@ -16,3 +16,4 @@ export function sourceName(url: string): string | null {
   const platform = SOURCE_PLATFORMS.find(({ domains }) => domains.some((d) => host === d || host.endsWith(`.${d}`)));
   return platform?.label ?? host.replace(/^www\./, "");
 }
+

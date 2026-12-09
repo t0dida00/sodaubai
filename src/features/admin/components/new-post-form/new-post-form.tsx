@@ -16,7 +16,7 @@ import { Field, inputClass, SelectBox } from "../fields";
  * Manual post: the editor pastes a post they found. It becomes a draft and opens in the normal review screen; it is
  * published as pasted, like a crawled post.
  */
-export function NewPostForm({ channels }: { channels: Channel[] }) {
+export function NewPostForm({ channels, defaultUrl }: { channels: Channel[]; defaultUrl?: string }) {
   const router = useRouter();
   const [state, action, pending] = useActionState<ActionState, FormData>(
     async (prev, fd) => {
@@ -64,6 +64,7 @@ export function NewPostForm({ channels }: { channels: Channel[] }) {
               type="url"
               inputMode="url"
               placeholder="https://facebook.com/groups/…/posts/…"
+              defaultValue={defaultUrl}
               required
               className={`${inputClass} h-10`}
             />

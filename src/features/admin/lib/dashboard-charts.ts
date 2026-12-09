@@ -24,7 +24,7 @@ export const CHART_COLORS = {
   brand: "#15803d",
 };
 
-export const SERIES_LABEL = { newPosts: "New posts", published: "Published", searches: "Searches" } as const;
+export const SERIES_LABEL = { newPosts: "New posts", published: "Published", searches: "Searches", views: "Views" } as const;
 
 const text = { color: CHART_COLORS.muted, fontSize: 12 };
 
@@ -118,8 +118,8 @@ export function activityOption(days: DayActivity[], fontFamily = "inherit"): ECh
   };
 }
 
-/** Searches per day: one line with a light area; the section title names it, so no legend. */
-export function searchesOption(days: DayActivity[], fontFamily = "inherit"): EChartsCoreOption {
+/** Views of the post pages per day: one line with a light area; the section title names it, so no legend. */
+export function viewsOption(days: DayActivity[], fontFamily = "inherit"): EChartsCoreOption {
   return {
     textStyle: { fontFamily },
     animationDuration: 300,
@@ -132,7 +132,7 @@ export function searchesOption(days: DayActivity[], fontFamily = "inherit"): ECh
     },
     xAxis: categoryAxis(days),
     yAxis: { ...valueAxis, splitNumber: 3 },
-    series: [line(SERIES_LABEL.searches, CHART_COLORS.brand, days.map((d) => d.searches), true)],
+    series: [line(SERIES_LABEL.views, CHART_COLORS.brand, days.map((d) => d.views), true)],
   };
 }
 

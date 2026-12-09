@@ -7,7 +7,19 @@ import { AdminApiError, UNREACHABLE_MESSAGE, adminApi, type LogDateRange } from 
 import { HOME_PATH, LOGIN_PATH, clearSession, getSessionToken, requireToken, saveSession } from "@/server/admin-session";
 import { PUBLIC_POSTS_TAG, clientIp } from "@/server/backend";
 import { LOG_PAGE_SIZE } from "@/lib/constants";
-import type { AdminPost, AdminState, BotInput, ChannelInput, CrawlStatus, NewsSourceInput, TakedownStatus, Removal, ActivityCategory, CrawlOutcome } from "@/types/admin";
+import type {
+  ActivityCategory,
+  AdminPost,
+  AdminState,
+  BotInput,
+  ChannelInput,
+  CrawlOutcome,
+  CrawlStatus,
+  NewsSourceInput,
+  PostRequestStatus,
+  Removal,
+  TakedownStatus,
+} from "@/types/admin";
 import {
   parseBotForm,
   parseChannelForm,
@@ -147,6 +159,18 @@ export async function setTakedownStatus(id: number, status: TakedownStatus, note
   return change((token) => adminApi.setTakedownStatus(token, id, status, note));
 }
 
+/** Gives suggested posts a status (done, dismissed, or open again); `done` is how many were changed. */
+export async function decidePostRequests(ids: number[], status: PostRequestStatus): Promise<ActionState & { done?: number }> {
+  const token = await requireToken();
+  try {
+    const { changed } = await adminApi.decidePostRequests(token, ids, status);
+    refresh();
+    return { done: changed, doneAt: Date.now() };
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+}
+
 /** Adds a crawler account (`id` null, starts paused) or replaces one. */
 export async function saveBot(id: number | null, _prev: ActionState, fd: FormData): Promise<ActionState> {
   const input = parseBotForm(fd);
@@ -210,7 +234,7 @@ export async function testTelegram(): Promise<ActionState> {
   return { doneAt: Date.now() };
 }
 
-/** Monitor: one step of a crawl log's "all logs" view (pages of LOG_PAGE_SIZE, newest first). */
+/** Monitor: one step of the crawl log (pages of LOG_PAGE_SIZE, newest first), with its filters. */
 export async function loadCrawlLog(filters: { status?: CrawlOutcome; group?: string } & LogDateRange, page: number) {
   const token = await requireToken();
   try {
@@ -221,8 +245,8 @@ export async function loadCrawlLog(filters: { status?: CrawlOutcome; group?: str
   }
 }
 
-/** Monitor: one step of an activity log's "all logs" view. */
-export async function loadActivityLog(category: ActivityCategory, page: number, range: LogDateRange = {}) {
+/** Monitor: one step of an activity log, of one status (`kind`, empty for all) within a date range. */
+export async function loadActivityLog(category: ActivityCategory, page: number, range: LogDateRange & { status?: string } = {}) {
   const token = await requireToken();
   try {
     const log = await adminApi.activityLog(token, category, page, LOG_PAGE_SIZE, range);

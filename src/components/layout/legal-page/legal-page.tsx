@@ -3,13 +3,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SITE } from "@/lib/site";
 import { SearchBox } from "@/features/search/components/search-box";
+import { SuggestButton } from "@/features/suggest/components/suggest-button";
 import { TopBar } from "@/components/layout/top-bar";
 
 /** Shared layout for the Terms and Privacy pages: title, last-updated date, and readable prose content. */
 export function LegalPage({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
   return (
     <>
-      <TopBar search={<SearchBox />} />
+      <TopBar search={<SearchBox />} actions={<SuggestButton />} />
       <main className="mx-auto w-full max-w-[1200px] px-4 pb-10 sm:px-8">
         <Link
           href="/"

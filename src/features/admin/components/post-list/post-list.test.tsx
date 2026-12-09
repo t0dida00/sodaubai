@@ -126,11 +126,11 @@ describe("PostListView", () => {
     const select = (name: string) =>
       within(bar()).getByRole("combobox", { name });
 
-    it("opens the review queue on Relevant posts, every other tab on all of them", () => {
+    it("opens every tab, the review queue included, on all its posts", () => {
       const { unmount } = render(
         <PostListView data={postList()} state="draft" channels={CHANNELS} />,
       );
-      expect(select("Relevance")).toHaveValue("relevant");
+      expect(select("Relevance")).toHaveValue("all");
       expect(select("Channel")).toHaveValue("all");
       expect(select("Source type")).toHaveValue("all");
       expect(
@@ -138,10 +138,10 @@ describe("PostListView", () => {
           .getAllByRole("option")
           .map((o) => o.textContent),
       ).toEqual(["All", "Review Sài Gòn", "Hóng biến Hà Nội"]);
-      // The queue is filtered by default, so the way to everything is offered
+      // Nothing is filtered by default, so there is no "Show all"
       expect(
-        within(bar()).getByRole("link", { name: "Show all" }),
-      ).toHaveAttribute("href", "/admin/posts?relevance=all");
+        within(bar()).queryByRole("link", { name: "Show all" }),
+      ).not.toBeInTheDocument();
       unmount();
 
       render(
@@ -169,14 +169,14 @@ describe("PostListView", () => {
       );
       await user.selectOptions(select("Channel"), "Hóng biến Hà Nội");
       expect(router.push).toHaveBeenLastCalledWith(
-        "/admin/posts?group=hong-bien&origin=manual",
+        "/admin/posts?relevance=relevant&group=hong-bien&origin=manual",
       );
       await user.selectOptions(select("Relevance"), "All");
       expect(router.push).toHaveBeenLastCalledWith(
-        "/admin/posts?relevance=all&origin=manual",
+        "/admin/posts?origin=manual",
       );
       await user.selectOptions(select("Source type"), "Automation");
-      expect(router.push).toHaveBeenLastCalledWith("/admin/posts?origin=ai");
+      expect(router.push).toHaveBeenLastCalledWith("/admin/posts?relevance=relevant&origin=ai");
     });
 
     it("searches the title after a pause in typing, back on page 1 and keeping the other filters; clears it", async () => {
@@ -198,7 +198,7 @@ describe("PostListView", () => {
         timeout: 2000,
       });
       expect(router.replace).toHaveBeenLastCalledWith(
-        "/admin/posts?group=hong-bien&title=qu%C3%A1n+ph%E1%BB%9F",
+        "/admin/posts?relevance=relevant&group=hong-bien&title=qu%C3%A1n+ph%E1%BB%9F",
       );
 
       // With a search the list is filtered; the box shows the search from the URL and can be cleared
@@ -217,9 +217,7 @@ describe("PostListView", () => {
       await user.click(
         within(bar()).getByRole("button", { name: "Clear search" }),
       );
-      expect(router.replace).toHaveBeenLastCalledWith(
-        "/admin/posts?relevance=all",
-      );
+      expect(router.replace).toHaveBeenLastCalledWith("/admin/posts");
     });
 
     it("points at drafts about to be rejected under labels the queue is not showing, and shows each draft's deadline", () => {
@@ -235,6 +233,7 @@ describe("PostListView", () => {
             expiringDrafts: { relevant: 1, irrelevant: 0, unknown: 3 },
           }}
           state="draft"
+          filters={{ relevance: "relevant", group: "", origin: "all" }}
         />,
       );
       const note = screen.getByRole("status");
@@ -242,7 +241,7 @@ describe("PostListView", () => {
         "3 Unknown posts will be rejected automatically within the next 4 hours.",
       );
       expect(note).not.toHaveTextContent("Relevant"); // the label on screen
-      expect(within(note).getByRole("link", { name: "Xem" })).toHaveAttribute(
+      expect(within(note).getByRole("link", { name: "See" })).toHaveAttribute(
         "href",
         "/admin/posts?relevance=unknown",
       );
@@ -295,6 +294,7 @@ describe("PostListView", () => {
         <PostListView
           data={postList({ items: [], total: 0 })}
           state="draft"
+          filters={{ relevance: "relevant", group: "", origin: "all" }}
           channels={CHANNELS}
         />,
       );
@@ -303,7 +303,7 @@ describe("PostListView", () => {
       ).toBeInTheDocument();
       expect(
         screen.getAllByRole("link", { name: "Show all" })[1],
-      ).toHaveAttribute("href", "/admin/posts?relevance=all");
+      ).toHaveAttribute("href", "/admin/posts");
     });
 
     it("still shows a channel chosen in the URL when the channel list does not have it", () => {

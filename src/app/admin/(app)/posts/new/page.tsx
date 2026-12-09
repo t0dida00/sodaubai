@@ -4,8 +4,8 @@ import { Suspense } from "react";
 import { AdminPage, RowsSkeleton } from "@/features/admin/components/admin-page";
 import { NewPostContent } from "@/features/admin/components/new-post-form";
 
-/** Manual post: creates a draft that then goes through the normal review. */
-export default function AdminNewPostPage() {
+/** Manual post: creates a draft that then goes through the normal review. `?url=` fills in the original link. */
+export default function AdminNewPostPage({ searchParams }: PageProps<"/admin/posts/new">) {
   return (
     <>
       <div className="mx-auto w-full max-w-[1200px] px-4 pt-5 sm:px-8">
@@ -21,7 +21,7 @@ export default function AdminNewPostPage() {
         description="Enter a post you found yourself. It is created as a draft and goes through review like a crawled post."
       >
         <Suspense fallback={<RowsSkeleton label="Loading the form" rows={4} />}>
-          <NewPostContent />
+          <NewPostContent searchParams={searchParams} />
         </Suspense>
       </AdminPage>
     </>

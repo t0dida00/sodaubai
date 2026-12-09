@@ -13,8 +13,6 @@ describe("activeHref", () => {
     ["/admin/channels", "/admin/channels"],
     ["/admin/settings", "/admin/settings"],
     ["/admin/monitor", "/admin/monitor"],
-    ["/admin/monitor/crawl", "/admin/monitor/crawl"],
-    ["/admin/monitor/takedowns", "/admin/monitor/takedowns"],
     ["/admin/automation", null],
     ["/admin/unknown", null],
   ])("%s → %s", (path, href) => {
@@ -30,8 +28,10 @@ describe("NavLinks", () => {
       "Dashboard",
       "Posts4",
       "Channels",
+      "Request posts",
       "Revoke requests",
       "Bot account",
+      "Monitor",
       "Settings",
     ]);
     expect(screen.getByRole("link", { name: "Channels" })).toHaveAttribute("aria-current", "page");
@@ -41,30 +41,34 @@ describe("NavLinks", () => {
 });
 
 describe("Monitor tree", () => {
-  it("shows the logs as a tree under Monitor while one is open, marks it and highlights its group", () => {
-    render(<NavLinks active="/admin/monitor/posts" />);
+  it("opens the Monitor at its first section and lists its logs as jumps, marking the section in the hash", () => {
+    render(<NavLinks active="/admin/monitor" hash="#posts" />);
+    expect(screen.getByRole("link", { name: "Monitor" })).toHaveAttribute("href", "/admin/monitor#crawl");
+    expect(screen.getByRole("link", { name: "Monitor" })).toHaveClass("font-semibold");
+    expect(screen.getByRole("link", { name: "Monitor" })).not.toHaveClass("bg-surface"); // the section is marked, not the group
     const tree = screen.getByRole("list", { name: "Monitor" });
-    expect(screen.getByRole("link", { name: "Post log" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Post log" })).toHaveAttribute("href", "/admin/monitor/posts");
-    expect(tree).toContainElement(screen.getByRole("link", { name: "Crawl log" }));
-    const group = screen.getByRole("button", { name: "Monitor" });
-    expect(group).toHaveAttribute("aria-expanded", "true");
-    expect(group).toHaveClass("font-semibold");
+    expect(screen.getByRole("link", { name: "Post log" })).toHaveAttribute("href", "/admin/monitor#posts");
+    expect(screen.getByRole("link", { name: "Post log" })).toHaveAttribute("aria-current", "location");
+    expect(screen.getByRole("link", { name: "Crawl log" })).not.toHaveAttribute("aria-current");
+    expect(tree).toContainElement(screen.getByRole("link", { name: "Settings log" }));
+    expect(screen.getByRole("button", { name: "Hide the Monitor sections" })).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("collapses and expands the logs from the whole row", async () => {
+  it("collapses and expands the logs from the caret, and the Monitor link opens them again", async () => {
     const user = userEvent.setup();
-    render(<NavLinks active="/admin/monitor/posts" />);
-    await user.click(screen.getByText("Monitor"));
+    render(<NavLinks active="/admin/monitor" />);
+    await user.click(screen.getByRole("button", { name: "Hide the Monitor sections" }));
     expect(screen.queryByRole("list", { name: "Monitor" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Monitor" })).toHaveAttribute("aria-expanded", "false");
-    await user.click(screen.getByRole("button", { name: "Monitor" }));
+    await user.click(screen.getByRole("button", { name: "Show the Monitor sections" }));
     expect(screen.getByRole("link", { name: "Settings log" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Hide the Monitor sections" }));
+    await user.click(screen.getByRole("link", { name: "Monitor" }));
+    expect(screen.getByRole("list", { name: "Monitor" })).toBeInTheDocument();
   });
 
   it("starts collapsed on other pages", () => {
     render(<NavLinks active="/admin/posts" />);
-    expect(screen.getByRole("button", { name: "Monitor" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Show the Monitor sections" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("link", { name: "Crawl log" })).not.toBeInTheDocument();
   });
 });

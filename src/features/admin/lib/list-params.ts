@@ -14,10 +14,16 @@ export interface ListFilters {
 }
 
 /**
- * The label shown when the URL names none: the review queue opens on the posts the classifier found relevant (the
- * ones worth an editor's time first); every other tab shows all its posts.
+ * The label shown when the URL names none: every tab, the review queue included, shows all its posts (decided
+ * 2026-12-09; the queue used to open on the Relevant ones). Kept per tab so a tab could have its own default again.
  */
-export const defaultRelevance = (state: AdminState): ListFilters["relevance"] => (state === "draft" ? "relevant" : "all");
+const DEFAULT_RELEVANCE: Record<AdminState, ListFilters["relevance"]> = {
+  draft: "all",
+  published: "all",
+  rejected: "all",
+  removed: "all",
+};
+export const defaultRelevance = (state: AdminState): ListFilters["relevance"] => DEFAULT_RELEVANCE[state];
 
 export const defaultFilters = (state: AdminState): ListFilters => ({
   relevance: defaultRelevance(state),
@@ -28,7 +34,7 @@ export const defaultFilters = (state: AdminState): ListFilters => ({
 
 /**
  * URL of a tab/page of the admin list. Left out: page 1, the default tab (the review queue), and every filter at its
- * default. So `relevance=all` is written on the review queue, where the default is "relevant".
+ * default.
  */
 export function adminListHref(state: AdminState, page = 1, filters: Partial<ListFilters> = {}) {
   const { relevance, group, origin, title } = { ...defaultFilters(state), ...filters };

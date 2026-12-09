@@ -9,6 +9,7 @@ describe("sourceName", () => {
     ["https://www.threads.com/@a/post/1", "Threads"],
     ["https://x.com/a/status/1", "X"],
     ["https://twitter.com/a/status/1", "X"],
+    ["https://www.instagram.com/p/abc/", "Instagram"],
     ["https://www.example.vn/bai-viet", "example.vn"],
     ["https://notfacebook.com/1", "notfacebook.com"],
   ])("%s → %s", (url, name) => {
@@ -19,3 +20,4 @@ describe("sourceName", () => {
     expect(sourceName(url)).toBeNull();
   });
 });
+

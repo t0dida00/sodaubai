@@ -1,0 +1,300 @@
+"use client";
+
+import { ArrowUpRightIcon, MegaphoneIcon } from "@phosphor-icons/react";
+import Link from "next/link";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { DataTable, type Column } from "@/components/ui/data-table";
+import { Pagination } from "@/components/ui/pagination";
+import { State } from "@/components/ui/state";
+import { toast } from "@/components/ui/toast";
+import {
+  POST_REQUEST_ACTION_LABEL,
+  POST_REQUEST_DONE_LABEL,
+  POST_REQUEST_PATIENCE_HOURS,
+  POST_REQUEST_RETENTION_DAYS,
+  POST_REQUEST_STATUS_LABEL,
+  SYSTEM_ACTOR,
+} from "@/lib/constants";
+import { formatDateTime } from "@/lib/format";
+import type { PostRequest, PostRequestList, PostRequestStatus } from "@/types/admin";
+import { decidePostRequests } from "../../actions";
+import { sourceName } from "../../lib/source";
+
+const STATUSES = Object.keys(POST_REQUEST_STATUS_LABEL) as PostRequestStatus[];
+
+/** The changes each status offers in the list: an open request is dismissed; a handled one can be opened again. */
+const NEXT: Record<PostRequestStatus, PostRequestStatus[]> = { open: ["dismissed"], done: ["open"], dismissed: ["open"] };
+
+const CHECKBOX = "size-4 cursor-pointer accent-brand align-middle focus-visible:outline-2 focus-visible:outline-brand";
+
+/** URL of a status tab and page; the open requests and page 1 are the defaults. */
+export function requestsHref(status: PostRequestStatus, page = 1) {
+  const params = new URLSearchParams();
+  if (status !== "open") params.set("status", status);
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return query ? `/admin/requests?${query}` : "/admin/requests";
+}
+
+/** A mailto: link to exactly this address: "?", "&" or "=" in it cannot add a subject, cc or body to the draft. */
+export const mailto = (email: string) => `mailto:${encodeURIComponent(email).replace(/%40/g, "@")}`;
+
+/** Whether a suggested link is a plain web address (never javascript:, data: or the like). */
+export function isWebAddress(url: string) {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+const linkId = (r: PostRequest) => `request-${r.id}`;
+const plural = (n: number) => `${n} request${n === 1 ? "" : "s"}`;
+
+/** Header checkbox: ticks or clears every request on the page; half-ticked when only some are chosen. */
+function SelectAll({ checked, some, onChange }: { checked: boolean; some: boolean; onChange: (on: boolean) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = some && !checked;
+  }, [some, checked]);
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+      aria-label="Select every request on this page"
+      className={CHECKBOX}
+    />
+  );
+}
+
+/**
+ * Posts suggested by the public ("Đề xuất vụ việc"), by status tab and page. Like the posts list, each row has a
+ * checkbox and the bar above the table acts on the chosen requests at once (dismiss, open again). Each open row has
+ * "Check" (not built yet: it only says so) and "Dismiss". The source is the link's platform (Facebook, Threads,
+ * Instagram…; `sourceName`), or its site's host.
+ */
+export function RequestListView({ data, status }: { data: PostRequestList; status: PostRequestStatus }) {
+  const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set());
+  const [error, setError] = useState<string>();
+  const [pending, start] = useTransition();
+
+  // Requests that left the page (changed, or another page was opened) are no longer chosen
+  const rows = data.items;
+  const selected = rows.filter((r) => chosen.has(r.id)).map((r) => r.id);
+  const count = selected.length;
+  const toggle = (id: number, on: boolean) => {
+    const next = new Set(selected);
+    if (on) next.add(id);
+    else next.delete(id);
+    setChosen(next);
+  };
+
+  const decide = (ids: number[], to: PostRequestStatus) =>
+    start(async () => {
+      setError(undefined);
+      const result = await decidePostRequests(ids, to);
+      setError(result.error);
+      if (result.done) {
+        toast(`${POST_REQUEST_DONE_LABEL[to]}: ${plural(result.done)}`);
+        setChosen(new Set());
+      }
+    });
+
+  const offset = (data.page - 1) * data.pageSize;
+  const columns: Column<PostRequest>[] = [
+    {
+      key: "select",
+      header: (
+        <SelectAll checked={rows.length > 0 && count === rows.length} some={count > 0} onChange={(on) => setChosen(new Set(on ? rows.map((r) => r.id) : []))} />
+      ),
+      className: "w-[28px]",
+      cell: (r) => (
+        <input
+          type="checkbox"
+          checked={chosen.has(r.id)}
+          onChange={(e) => toggle(r.id, e.target.checked)}
+          aria-label="Select request"
+          aria-describedby={linkId(r)}
+          className={`mt-0.5 ${CHECKBOX}`}
+        />
+      ),
+    },
+    { key: "n", header: "#", className: "w-[40px] tabular-nums text-muted", cell: (r) => offset + rows.indexOf(r) + 1 },
+    {
+      key: "link",
+      header: "Link",
+      className: "w-[260px] max-w-[260px]",
+      // Only an http(s) address is a link (the backend accepts nothing else; this guards against anything stored before)
+      cell: (r) =>
+        isWebAddress(r.url) ? (
+          <a
+            id={linkId(r)}
+            href={r.url}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            title={r.url}
+            className="flex max-w-[260px] items-center gap-1 font-medium text-ink hover:text-brand-dark hover:underline"
+          >
+            <span className="truncate">{r.url}</span>
+            <ArrowUpRightIcon size={12} aria-hidden className="shrink-0" />
+          </a>
+        ) : (
+          <span id={linkId(r)} title={r.url} className="block max-w-[260px] truncate text-muted">
+            {r.url}
+          </span>
+        ),
+    },
+    {
+      key: "source",
+      header: "Source",
+      className: "w-[140px] text-ink",
+      cell: (r) => sourceName(r.url) ?? <span className="text-faint">—</span>,
+    },
+    {
+      key: "note",
+      header: "Note",
+      cell: (r) => (r.note ? <p className="line-clamp-3 whitespace-pre-line text-ink">{r.note}</p> : <span className="text-faint">—</span>),
+    },
+    {
+      key: "from",
+      header: "From",
+      className: "w-[170px]",
+      cell: (r) =>
+        r.name || r.email ? (
+          <div className="min-w-0">
+            {r.name && <p className="truncate text-ink">{r.name}</p>}
+            {r.email && (
+              <a href={mailto(r.email)} className="block truncate text-[13px] text-muted hover:text-brand-dark hover:underline">
+                {r.email}
+              </a>
+            )}
+          </div>
+        ) : (
+          <span className="text-faint">Anonymous</span>
+        ),
+    },
+    {
+      key: "date",
+      header: "Date",
+      className: "w-[150px] whitespace-nowrap text-muted",
+      cell: (r) => (
+        <>
+          <p>{formatDateTime(r.createdAt)}</p>
+          {r.handledAt && (
+            <p className="text-[13px]">
+              {POST_REQUEST_STATUS_LABEL[r.status]} {formatDateTime(r.handledAt)} · {r.handledBy || SYSTEM_ACTOR}
+            </p>
+          )}
+          {r.expiresAt && <p className="text-[13px] text-warn">Auto-dismissed at {formatDateTime(r.expiresAt)}</p>}
+        </>
+      ),
+    },
+    {
+      key: "actions",
+      header: <span className="sr-only">Actions</span>,
+      className: "w-[1%] whitespace-nowrap text-right",
+      cell: (r) => (
+        <div className="flex justify-end gap-2">
+          {r.status === "open" && (
+            // Not built yet: says so instead of doing nothing silently
+            <Button size="sm" aria-describedby={linkId(r)} onClick={() => toast("Check is not available yet")}>
+              Check
+            </Button>
+          )}
+          {NEXT[r.status].map((to) => (
+            <Button key={to} size="sm" variant={to === "dismissed" ? "danger" : "secondary"} disabled={pending} aria-describedby={linkId(r)} onClick={() => decide([r.id], to)}>
+              {POST_REQUEST_ACTION_LABEL[to]}
+            </Button>
+          ))}
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <>
+      <nav aria-label="Request status" className="mt-5 border-b border-line">
+        <ul className="-mb-px flex gap-6 overflow-x-auto">
+          {STATUSES.map((value) => {
+            const active = value === status;
+            return (
+              <li key={value} className="shrink-0">
+                <Link
+                  href={requestsHref(value)}
+                  aria-current={active ? "page" : undefined}
+                  className={`inline-flex items-center gap-1.5 border-b-2 py-2.5 text-[15px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-brand ${
+                    active ? "border-brand font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
+                  }`}
+                >
+                  {POST_REQUEST_STATUS_LABEL[value]}
+                  <span
+                    className={`min-w-6 rounded-full px-1.5 text-center text-xs font-semibold tabular-nums leading-5 ${
+                      active ? "bg-ink text-white" : "bg-surface text-muted"
+                    }`}
+                  >
+                    {data.counts[value] ?? 0}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <p className="mt-2 text-[13px] text-muted">
+        {status === "open"
+          ? `A request nobody handles is dismissed automatically ${POST_REQUEST_PATIENCE_HOURS} hours after it was sent.`
+          : `Handled requests are deleted after ${POST_REQUEST_RETENTION_DAYS} days.`}
+      </p>
+
+      {rows.length === 0 ? (
+        <State
+          icon={<MegaphoneIcon size={28} aria-hidden />}
+          title={status === "open" ? "No open requests" : `No ${POST_REQUEST_STATUS_LABEL[status].toLowerCase()} requests`}
+          text={status === "open" ? "Posts suggested from the public site with “Đề xuất vụ việc” show up here." : "Requests show up here once they are handled."}
+        />
+      ) : (
+        <>
+          <div role="group" aria-label="Bulk actions" className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-2">
+            {count === 0 ? (
+              <p className="text-sm text-muted">Select requests to act on them together</p>
+            ) : (
+              <>
+                <p aria-live="polite" className="mr-1 text-sm font-semibold text-ink">
+                  {count} selected
+                </p>
+                {NEXT[status].map((to) => (
+                  <Button key={to} size="sm" variant={to === "dismissed" ? "danger" : "secondary"} disabled={pending} onClick={() => decide(selected, to)}>
+                    {pending ? "Working…" : `${POST_REQUEST_ACTION_LABEL[to]} (${count})`}
+                  </Button>
+                ))}
+                <Button size="sm" disabled={pending} onClick={() => setChosen(new Set())}>
+                  Clear selection
+                </Button>
+              </>
+            )}
+            {error && (
+              <p role="alert" className="w-full text-[13px] text-danger sm:ml-auto sm:w-auto">
+                {error}
+              </p>
+            )}
+          </div>
+          <DataTable label="Suggested posts" columns={columns} rows={rows} rowKey={(r) => r.id} minWidth={1100} />
+          <div className="mt-4">
+            <Pagination
+              lang="en"
+              page={data.page}
+              count={Math.max(1, Math.ceil(data.total / data.pageSize))}
+              from={offset + 1}
+              to={offset + rows.length}
+              href={(n) => requestsHref(status, n)}
+            />
+          </div>
+        </>
+      )}
+    </>
+  );
+}

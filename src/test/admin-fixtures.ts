@@ -98,14 +98,14 @@ export function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
       { value: "am-thuc", count: 4 },
     ],
     hotTags: [{ value: "spa", count: 3 }],
-    hotSearches: [
-      { query: "lừa đảo", count: 41 },
-      { query: "spa", count: 27 },
+    hotKeywords: [
+      { keyword: "Spa mẫu K", views: 41 },
+      { keyword: "Quận 3, TP.HCM", views: 27 },
     ],
     trend: [
-      { date: "2026-12-04", newPosts: 2, published: 2, searches: 0 },
-      { date: "2026-12-05", newPosts: 3, published: 2, searches: 24 },
-      { date: "2026-12-06", newPosts: 24, published: 20, searches: 99 },
+      { date: "2026-12-04", newPosts: 2, published: 2, searches: 0, views: 0 },
+      { date: "2026-12-05", newPosts: 3, published: 2, searches: 24, views: 50 },
+      { date: "2026-12-06", newPosts: 24, published: 20, searches: 99, views: 130 },
     ],
     ...overrides,
   };

@@ -301,7 +301,7 @@ function ExpiringElsewhere({
             href={adminListHref("draft", 1, { ...filters, relevance: r })}
             className="font-semibold text-brand-dark hover:underline"
           >
-            Xem
+            See
           </Link>
         </span>
       ))}

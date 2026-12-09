@@ -1,5 +1,6 @@
 "use client";
 
+import { SuggestButton } from "@/features/suggest/components/suggest-button";
 import Link from "next/link";
 import { useMeta } from "@/hooks/use-meta";
 import { formatDate, formatTime } from "@/lib/format";
@@ -23,6 +24,9 @@ export function HomeHero() {
       <div className="mt-8 w-full">
         <SearchBox size="hero" />
       </div>
+      <p className="mt-3 w-full text-sm text-muted">
+        Biết một vụ việc chưa có ở đây? <SuggestButton />
+      </p>
 
       {/* Keywords and topics come from the published posts: neither shows while there are no posts */}
       {data && data.keywords.length > 0 && (

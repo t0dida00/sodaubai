@@ -36,11 +36,22 @@ export default function PrivacyPage() {
         </p>
         <p>
           Khi bạn tìm kiếm, chúng tôi lưu riêng từ khóa và thời điểm tìm, không kèm địa chỉ IP, cookie hay thông tin nào
-          cho biết ai đã tìm. Dữ liệu này chỉ dùng để thống kê những từ khóa được tìm nhiều nhất.
+          cho biết ai đã tìm. Dữ liệu này chỉ dùng để thống kê số lượt tìm kiếm.
         </p>
         <p>
           Khi bạn bấm một từ khóa gợi ý trên trang chủ, chúng tôi chỉ cộng thêm một lượt bấm cho từ khóa đó trong ngày,
           không lưu gì về người bấm.
+        </p>
+        <p>
+          Khi bạn mở một bài đăng, chúng tôi chỉ cộng thêm một lượt xem cho bài đó trong ngày, không lưu gì về người xem.
+          Để một lần tải lại trang không bị tính hai lần, địa chỉ IP được giữ tạm trong bộ nhớ máy chủ tối đa 30 phút rồi
+          bỏ đi, không ghi vào cơ sở dữ liệu. Số lượt xem dùng để thống kê những bài và đối tượng được quan tâm nhiều nhất.
+        </p>
+        <p>
+          Khi bạn dùng nút “Đề xuất vụ việc”, chúng tôi lưu đường link bạn dán, ghi chú, và tên và email nếu bạn nhập
+          (hai ô này không bắt buộc), không kèm địa chỉ IP hay cookie. Thông tin này chỉ dùng để biên tập viên xem xét
+          bài viết và liên hệ lại với bạn khi cần. Đề xuất chưa được xử lý sau 24 giờ sẽ tự đóng, và mọi đề xuất được xoá 90
+          ngày sau khi đóng.
         </p>
         <p>Chúng tôi không dùng cookie quảng cáo hay công cụ theo dõi của bên thứ ba.</p>
       </Section>
@@ -63,8 +74,8 @@ export default function PrivacyPage() {
 
       <Section title="5. Lưu trữ và thời hạn">
         <p>
-          Bản lưu bài đăng được giữ tới khi không còn cần cho việc tra cứu, hoặc tới khi được gỡ theo yêu cầu. Nhật ký
-          kỹ thuật được xóa định kỳ. Từ khóa tìm kiếm và số lượt bấm từ khóa được xóa sau 90 ngày.
+          Bản lưu bài đăng được giữ tới khi không còn cần cho việc tra cứu; bài đã gỡ được xoá hẳn 48 giờ sau khi gỡ. Nhật ký
+          kỹ thuật được xóa định kỳ. Từ khóa tìm kiếm, số lượt bấm từ khóa và số lượt xem bài được xóa sau 90 ngày.
         </p>
       </Section>
 

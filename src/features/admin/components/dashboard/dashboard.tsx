@@ -15,7 +15,7 @@ import type { AdminPostSummary, Dashboard, Relevance } from "@/types/admin";
 import { adminListHref } from "../../lib/list-params";
 import { LoadError } from "../admin-page";
 import { COMPACT_COLUMNS, PostTable } from "../post-list";
-import { ActivityChart, SearchesChart, TagsChart, TopicsChart } from "../dashboard-charts";
+import { ActivityChart, TagsChart, TopicsChart, ViewsChart } from "../dashboard-charts";
 
 /** Loads the dashboard for the logged-in editor (redirects to login otherwise). */
 export async function DashboardContent() {
@@ -115,19 +115,19 @@ export function DashboardView({ data }: { data: Dashboard }) {
           </Section>
         </div>
         <div className="flex min-w-0 flex-col gap-10">
-          <Section title="Hot search">
+          <Section title="Hot keywords">
             <p className="mt-1 text-[13px] text-muted">
-              Searches per day, and the most searched keywords in the last{" "}
+              Post views per day, and the subjects of the posts read the most in the last{" "}
               {data.periodDays} days.
             </p>
-            {data.trend.some((d) => d.searches > 0) && <SearchesChart days={data.trend} />}
+            {data.trend.some((d) => d.views > 0) && <ViewsChart days={data.trend} />}
             <Ranking
-              items={data.hotSearches.map((s) => ({
-                label: s.query,
-                count: s.count,
+              items={data.hotKeywords.map((k) => ({
+                label: k.keyword,
+                count: k.views,
               }))}
-              empty="No searches yet."
-              unit="searches"
+              empty="No post views yet."
+              unit="views"
             />
           </Section>
           <Section title="Hot topics">
@@ -222,13 +222,13 @@ function Alerts({ data }: { data: Dashboard }) {
     alerts.push({
       text: `${blocked} bot account${blocked === 1 ? " is" : "s are"} in checkpoint or error; the crawler stopped ${blocked === 1 ? "it" : "them"}, fix on the crawler machine.`,
       href: "/admin/bots",
-      link: "Xem bot",
+      link: "See bots",
     });
   if (AI_ENABLED && data.automationEnabled && offline > 0)
     alerts.push({
       text: `${offline} worker${offline === 1 ? " is" : "s are"} not reporting: new posts may not be crawled or analyzed.`,
       href: "/admin/automation",
-      link: "Xem automation",
+      link: "See automation",
     });
   if (AI_ENABLED && !data.automationEnabled)
     alerts.push({

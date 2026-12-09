@@ -488,7 +488,7 @@ function StateSummary({ post }: { post: AdminPost }) {
       : "Public.",
     rejected:
       "Rejected, not public. The post is deleted for good 48 hours after it was rejected.",
-    removed: `Revoked: off the public site.${post.removal ? ` Reason: ${removalText(post.removal)}.` : ""}`,
+    removed: `Revoked: off the public site.${post.removal ? ` Reason: ${removalText(post.removal)}.` : ""} The post is deleted for good 48 hours after it was revoked.`,
   };
   const last = post.history[0];
   return (

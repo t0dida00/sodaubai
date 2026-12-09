@@ -9,20 +9,25 @@ import type {
   AutomationOverview,
   BotAccount,
   BotInput,
-  CrawlLog,
-  CrawlOutcome,
   Channel,
   ChannelInput,
-  NewsSource,
-  NewsSourceInput,
+  CrawlLog,
+  CrawlOutcome,
   Dashboard,
   Editor,
   LinkInput,
   NewPostInput,
+  NewsSource,
+  NewsSourceInput,
+  PostRequestList,
+  PostRequestStatus,
   PostUpdate,
-  Settings,
   Removal,
-  SettingsResponse, TakedownList, TakedownStatus } from "@/types/admin";
+  Settings,
+  SettingsResponse,
+  TakedownList,
+  TakedownStatus,
+} from "@/types/admin";
 import { io } from "next/cache";
 import { backendApiUrl, backendHeaders } from "./backend";
 
@@ -190,9 +195,16 @@ export const adminApi = {
     return request<CrawlLog>(`/monitor/crawls?${params}`, { token });
   },
   /** Monitor: one page of editors' and the system's actions in a group, newest first. */
-  activityLog: (token: string, category: ActivityCategory, page: number, pageSize?: number, range: LogDateRange = {}) => {
+  activityLog: (
+    token: string,
+    category: ActivityCategory,
+    page: number,
+    pageSize?: number,
+    range: LogDateRange & { status?: string } = {},
+  ) => {
     const params = new URLSearchParams({ category, page: String(page) });
     if (pageSize) params.set("pageSize", String(pageSize));
+    if (range.status) params.set("status", range.status);
     if (range.from) params.set("from", range.from);
     if (range.to) params.set("to", range.to);
     return request<ActivityLog>(`/monitor/activity?${params}`, { token });
@@ -201,6 +213,11 @@ export const adminApi = {
   setTelegramToken: (token: string, botToken: string) =>
     request<SettingsResponse>("/settings/telegram-token", { method: "PUT", token, body: { token: botToken } }),
   testTelegram: (token: string) => request<void>("/settings/telegram-test", { method: "POST", token }),
+
+  listPostRequests: (token: string, status: PostRequestStatus, page: number) =>
+    request<PostRequestList>(`/post-requests?status=${status}&page=${page}`, { token }),
+  decidePostRequests: (token: string, ids: number[], status: PostRequestStatus) =>
+    request<{ changed: number }>("/post-requests/status", { method: "POST", token, body: { ids, status } }),
 
   listTakedowns: (token: string, status: TakedownStatus | "all") =>
     request<TakedownList>(`/takedown-requests?status=${status}`, { token }),

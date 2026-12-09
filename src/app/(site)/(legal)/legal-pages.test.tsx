@@ -56,10 +56,11 @@ it("privacy policy says the poster's name is stored and shown with the post, and
   ).toBeInTheDocument();
 });
 
-it("privacy policy says search keywords are logged anonymously and deleted after 90 days", () => {
+it("privacy policy says searches and post views are counted anonymously and deleted after 90 days", () => {
   mockApi();
   renderWithClient(<PrivacyPage />);
   expect(screen.getByText(/lưu riêng từ khóa và thời điểm tìm, không kèm địa chỉ IP, cookie/)).toBeInTheDocument();
-  expect(screen.getByText(/Từ khóa tìm kiếm và số lượt bấm từ khóa được xóa sau 90 ngày/)).toBeInTheDocument();
+  expect(screen.getByText(/Từ khóa tìm kiếm, số lượt bấm từ khóa và số lượt xem bài được xóa sau 90 ngày/)).toBeInTheDocument();
   expect(screen.getByText(/chỉ cộng thêm một lượt bấm cho từ khóa đó trong ngày/)).toBeInTheDocument();
+  expect(screen.getByText(/chỉ cộng thêm một lượt xem cho bài đó trong ngày/)).toBeInTheDocument();
 });

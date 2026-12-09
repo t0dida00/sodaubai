@@ -66,6 +66,11 @@ export async function recordSearch(q: string, visitor?: string): Promise<void> {
 }
 
 /** Counts a click on a suggested keyword; nothing to count on the mock. */
+/** Counts a view of a post's page (anonymous: post and day). Only the backend counts; with the mock it is a no-op. */
+export async function recordView(id: string, visitor?: string): Promise<void> {
+  if (backendEnabled()) await backend.recordView(id, visitor);
+}
+
 export async function recordKeywordClick(keyword: string, visitor?: string): Promise<void> {
   if (backendEnabled()) await backend.recordKeywordClick(keyword, visitor);
 }

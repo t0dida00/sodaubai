@@ -86,6 +86,21 @@ describe("admin API client", () => {
     ],
     ["activity log", () => adminApi.activityLog("tok", "takedowns", 3), "GET", "/monitor/activity?category=takedowns&page=3", undefined],
     [
+      "activity log of one status",
+      () => adminApi.activityLog("tok", "posts", 1, 50, { status: "published" }),
+      "GET",
+      "/monitor/activity?category=posts&page=1&pageSize=50&status=published",
+      undefined,
+    ],
+    ["suggested posts", () => adminApi.listPostRequests("tok", "done", 2), "GET", "/post-requests?status=done&page=2", undefined],
+    [
+      "decide suggested posts",
+      () => adminApi.decidePostRequests("tok", [3, 4], "dismissed"),
+      "POST",
+      "/post-requests/status",
+      { ids: [3, 4], status: "dismissed" },
+    ],
+    [
       "crawl log in a date range",
       () => adminApi.crawlLog("tok", { page: 1, pageSize: 50, from: "2026-12-01", to: "2026-12-08" }),
       "GET",

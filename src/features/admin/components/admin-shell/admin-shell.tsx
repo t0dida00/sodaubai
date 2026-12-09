@@ -6,13 +6,14 @@ import { adminApi } from "@/server/admin-api";
 import { getEditor } from "@/server/admin-session";
 import { logout } from "../../actions";
 import { CrawlWatcher } from "../crawl-watcher";
+import { OpenRequestCount } from "../request-list";
 import { OpenTakedownCount } from "../takedown-list";
 import { SidebarFrame } from "./sidebar-frame";
 import { ActiveNavLinks, NavLinks } from "./sidebar-nav";
 
 /**
  * Layout of every logged-in admin page: the sidebar (navigation, editor, logout) and the page. Everything that is per
- * request (the URL, the session, the draft and takedown counts) sits in its own <Suspense>, so the shell itself is static.
+ * request (the URL, the session, the draft, takedown and request counts) sits in its own <Suspense>, so the shell itself is static.
  */
 export function AdminShell({ children }: { children: ReactNode }) {
   const badges = {
@@ -24,6 +25,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
     "/admin/takedowns": (
       <Suspense fallback={null}>
         <OpenTakedownCount />
+      </Suspense>
+    ),
+    "/admin/requests": (
+      <Suspense fallback={null}>
+        <OpenRequestCount />
       </Suspense>
     ),
   };

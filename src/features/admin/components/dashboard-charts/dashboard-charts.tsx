@@ -8,7 +8,7 @@ import type { DayActivity, ValueCount } from "@/types/admin";
 import {
   SERIES_LABEL,
   activityOption,
-  searchesOption,
+  viewsOption,
   tagItems,
   tagsOption,
   topicItems,
@@ -65,17 +65,17 @@ export function ActivityChart({ days }: { days: DayActivity[] }) {
   );
 }
 
-/** Anonymous searches per day. */
-export function SearchesChart({ days }: { days: DayActivity[] }) {
-  const option = useMemo(() => searchesOption(days), [days]);
-  const total = days.reduce((n, d) => n + d.searches, 0);
+/** Views of the public post pages per day. */
+export function ViewsChart({ days }: { days: DayActivity[] }) {
+  const option = useMemo(() => viewsOption(days), [days]);
+  const total = days.reduce((n, d) => n + d.views, 0);
   return (
     <>
-      <EChart option={option} height={140} className="mt-2" label={`Chart of searches over ${days.length} days: ${total} in all`} />
+      <EChart option={option} height={140} className="mt-2" label={`Chart of post views over ${days.length} days: ${total} in all`} />
       <NumbersTable>
         <DataTable
-          label="Searches per day"
-          columns={[dayColumn, countColumn("searches")]}
+          label="Post views per day"
+          columns={[dayColumn, countColumn("views")]}
           rows={[...days].reverse()}
           rowKey={(d) => d.date}
           minWidth={200}

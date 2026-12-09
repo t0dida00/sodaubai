@@ -145,7 +145,36 @@ export async function submitTakedown(input: TakedownInput, visitor?: string): Pr
   return { status: res.status, error: body?.error };
 }
 
+/** A post suggested from the public site ("Đề xuất vụ việc"): the link, and an optional note, name and email. */
+export interface PostRequestInput {
+  url: string;
+  note: string;
+  name: string;
+  email: string;
+  /** The form's hidden trap field: "" from a person; the backend drops a form that has it. */
+  website: string;
+}
+
+/** Passes a post suggestion on to the backend; its status, and its message when it refused. */
+export async function submitPostRequest(input: PostRequestInput, visitor?: string): Promise<{ status: number; error?: string }> {
+  const res = await fetch(backendApiUrl() + "/post-requests", {
+    method: "POST",
+    headers: backendHeaders(visitor, { "content-type": "application/json" }),
+    body: JSON.stringify(input),
+  });
+  if (res.ok) return { status: res.status };
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  return { status: res.status, error: body?.error };
+}
+
 /** Counts one click on a keyword suggested on the home page (keyword and day only). */
+/** Counts one view of a published post's page for `visitor` (their address; the backend counts post and day only). */
+export async function recordView(id: string, visitor?: string): Promise<void> {
+  const path = `/posts/${encodeURIComponent(id)}/view`;
+  const res = await fetch(backendApiUrl() + path, { method: "POST", headers: backendHeaders(visitor) });
+  if (!res.ok) throw new BackendError(path, res.status);
+}
+
 export async function recordKeywordClick(keyword: string, visitor?: string): Promise<void> {
   const res = await fetch(backendApiUrl() + "/keyword-clicks", {
     method: "POST",

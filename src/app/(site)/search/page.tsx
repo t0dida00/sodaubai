@@ -4,6 +4,7 @@ import { FilterBar } from "@/features/search/components/filter-bar";
 import { ResultsList } from "@/features/search/components/results-list";
 import { SearchBoxForQuery } from "@/features/search/components/search-box";
 import { SearchSync } from "@/features/search/components/search-sync";
+import { SuggestButton } from "@/features/suggest/components/suggest-button";
 import { TopBar } from "@/components/layout/top-bar";
 import { SITE } from "@/lib/site";
 
@@ -17,9 +18,9 @@ export const metadata: Metadata = {
 export default function SearchPage() {
   return (
     // Filters are read from the URL in the browser, so wrap in Suspense to keep the page prerenderable
-    <Suspense fallback={<TopBar />}>
+    <Suspense fallback={<TopBar actions={<SuggestButton />} />}>
       <SearchSync />
-      <TopBar search={<SearchBoxForQuery />} />
+      <TopBar search={<SearchBoxForQuery />} actions={<SuggestButton />} />
       <FilterBar />
       <ResultsList />
     </Suspense>

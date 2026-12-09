@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { PostDetailView } from "@/features/posts/components/post-detail";
+import { ViewBeacon } from "@/features/posts/components/view-beacon";
 import { jsonLdString, postJsonLd } from "@/features/posts/lib/seo";
 import { getPost, getRelatedPosts } from "@/server/posts";
 
@@ -20,6 +21,7 @@ export async function PostPageContent({ params }: { params: Promise<{ id: string
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(data) }} />
       ))}
       <PostDetailView post={post} related={related} />
+      <ViewBeacon id={post.id} />
     </>
   );
 }

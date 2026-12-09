@@ -1,13 +1,14 @@
 import { FileDashedIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { SearchBox } from "@/features/search/components/search-box";
+import { SuggestButton } from "@/features/suggest/components/suggest-button";
 import { TopBar } from "@/components/layout/top-bar";
 import { State } from "@/components/ui/state";
 
 export default function PostNotFound() {
   return (
     <>
-      <TopBar search={<SearchBox />} />
+      <TopBar search={<SearchBox />} actions={<SuggestButton />} />
       <main className="mx-auto w-full max-w-[1200px] px-4 pb-10 sm:px-8">
         <State
           icon={<FileDashedIcon size={28} />}

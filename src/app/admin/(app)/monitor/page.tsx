@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
+import { MonitorBoard } from "@/features/admin/components/monitor";
 
-/** "Monitor" in the sidebar opens its first log. */
+/** The Monitor: all four logs on one page; the sidebar jumps to each with #crawl, #posts, #takedowns, #settings. */
 export default function AdminMonitorPage() {
-  redirect("/admin/monitor/crawl");
+  return <MonitorBoard />;
 }

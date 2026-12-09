@@ -150,9 +150,10 @@ export interface ValueCount {
   count: number;
 }
 
-export interface SearchCount {
-  query: string;
-  count: number;
+/** A subject of the published posts (the first name of one naming several), with the views of the posts about it. */
+export interface KeywordViews {
+  keyword: string;
+  views: number;
 }
 
 /** Status of a crawler account: `checkpoint` and `error` are set by the crawler, editors only pause or activate. */
@@ -173,7 +174,8 @@ export interface Dashboard {
   expiringDrafts: Record<Relevance, number>;
   hotTopics: ValueCount[];
   hotTags: ValueCount[];
-  hotSearches: SearchCount[];
+  /** The subjects of the posts viewed the most in the period (post page views, not searches). */
+  hotKeywords: KeywordViews[];
   /** One entry per day in Vietnam time, oldest first, today last (14 days). */
   trend: DayActivity[];
 }
@@ -185,6 +187,8 @@ export interface DayActivity {
   newPosts: number;
   published: number;
   searches: number;
+  /** Views of the public post pages that day. */
+  views: number;
 }
 
 /** A tracked group ("kênh nguồn"): where the crawler fetches original posts. */
@@ -365,6 +369,33 @@ export interface TakedownList {
   counts: Record<TakedownStatus, number>;
 }
 
+/** Where a post suggested by the public stands ("Request posts"). */
+export type PostRequestStatus = "open" | "done" | "dismissed";
+
+/** A post suggested from the public site ("Đề xuất vụ việc"): a link, and an optional note, name and email. */
+export interface PostRequest {
+  id: number;
+  url: string;
+  note: string;
+  name: string;
+  email: string;
+  status: PostRequestStatus;
+  createdAt: string;
+  handledAt: string | null;
+  /** The editor who handled it; "" while open, or when the system dismissed it. */
+  handledBy: string;
+  /** When an open request is dismissed by the system; null once handled. */
+  expiresAt: string | null;
+}
+
+export interface PostRequestList {
+  items: PostRequest[];
+  total: number;
+  page: number;
+  pageSize: number;
+  counts: Record<PostRequestStatus, number>;
+}
+
 
 /* Monitor (/admin/monitor): the crawl log and the activity log, read only. */
 
@@ -424,6 +455,8 @@ export type ActivityEntry = {
   post: { id: string; title: string; state: AdminState | "" } | null;
   /** The channel, account or news site of a settings action; "" otherwise. */
   target: string;
+  /** What the action did (a key of ACTIVITY_KIND_LABEL for its category): the log's "status". */
+  kind: string;
 } & (
   | AuditEntry
   | { action: "settings"; details: { fields: string[] } }

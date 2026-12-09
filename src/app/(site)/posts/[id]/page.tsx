@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { PostPageContent, PostPageSkeleton } from "@/features/posts/components/post-page";
 import { postMetadata } from "@/features/posts/lib/seo";
 import { SearchBox } from "@/features/search/components/search-box";
+import { SuggestButton } from "@/features/suggest/components/suggest-button";
 import { TopBar } from "@/components/layout/top-bar";
 import { SITE } from "@/lib/site";
 import { getPost, listPostIds } from "@/server/posts";
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/posts/[id]">): Pr
 export default function PostPage({ params }: PageProps<"/posts/[id]">) {
   return (
     <>
-      <TopBar search={<SearchBox />} />
+      <TopBar search={<SearchBox />} actions={<SuggestButton />} />
       <main className="mx-auto w-full max-w-[1200px] px-4 pb-10 sm:px-8">
         <Suspense fallback={<PostPageSkeleton />}>
           <PostPageContent params={params} />

@@ -1,5 +1,5 @@
 import type { Category, SortOrder, TimeRange, VerifyStatus } from "@/types/post";
-import type { AdminState, BotStatus, CrawlOutcome, PostOrigin, Relevance, RunKind, RunStatus, WorkerKind } from "@/types/admin";
+import type { ActivityCategory, AdminState, BotStatus, CrawlOutcome, PostOrigin, Relevance, RunKind, RunStatus, WorkerKind } from "@/types/admin";
 
 import { CATEGORY_LIST } from "./categories";
 
@@ -29,6 +29,16 @@ export const TAKEDOWN_RELATION_ADMIN_LABEL: Record<keyof typeof TAKEDOWN_RELATIO
 /** Status of a takedown request in the admin. */
 export const TAKEDOWN_STATUS_LABEL = { open: "Open", done: "Done", dismissed: "Dismissed" } as const;
 
+/** Where a post suggested by the public stands ("Request posts"), and the change each status offers. */
+export const POST_REQUEST_STATUS_LABEL = { open: "Open", done: "Done", dismissed: "Dismissed" } as const;
+export const POST_REQUEST_ACTION_LABEL = { open: "Reopen", done: "Mark done", dismissed: "Dismiss" } as const;
+export const POST_REQUEST_DONE_LABEL = { open: "Reopened", done: "Marked done", dismissed: "Dismissed" } as const;
+
+/** Hours an open post suggestion waits before the system dismisses it (`postrequest.Patience`). */
+export const POST_REQUEST_PATIENCE_HOURS = 24;
+/** Days a handled post suggestion is kept (`postrequest.Retention`). */
+export const POST_REQUEST_RETENTION_DAYS = 90;
+
 /**
  * Why an editor takes a post down (`review.RemovalReasons`). Kept in Vietnamese, also in the admin: the reason is
  * the same wording the public side uses.
@@ -43,7 +53,7 @@ export const REMOVAL_REASON_LABEL = {
 } as const;
 
 /** Monitor: entries shown on a log's page (the newest), and entries loaded per step in its "all logs" view. */
-export const RECENT_LOGS = 20;
+/** Entries loaded per step while a Monitor log is scrolled. */
 export const LOG_PAGE_SIZE = 50;
 
 /** Days a handled takedown request is kept (`takedown.Retention`). */
@@ -150,6 +160,7 @@ export const SOURCE_PLATFORMS: { label: string; domains: string[] }[] = [
   { label: "Facebook", domains: ["facebook.com", "fb.com", "fb.watch"] },
   { label: "Threads", domains: ["threads.com", "threads.net"] },
   { label: "X", domains: ["x.com", "twitter.com"] },
+  { label: "Instagram", domains: ["instagram.com"] },
 ];
 
 export const BOT_STATUS_LABEL: Record<BotStatus, string> = {
@@ -187,14 +198,15 @@ export const CRAWL_OUTCOME_LABEL: Record<CrawlOutcome, string> = {
 };
 
 /**
- * Pages of the Monitor (/admin/monitor/<value>), in display order: the crawl log, then the activity log by group.
- * Shown as a tree under "Monitor" in the sidebar.
+ * The logs of the Monitor, in display order: the crawl log, then the activity log by group. All four are on
+ * /admin/monitor, each in a section whose id is its value; the sidebar's tree under "Monitor" jumps to them
+ * (/admin/monitor#<value>).
  */
 export const MONITOR_TABS = [
   {
     value: "crawl",
     label: "Crawl log",
-    description: "Every crawl by the bots: time, channel, bot account, posts read and new posts, outcome. Click a channel to filter.",
+    description: "Every crawl by the bots: time, channel, bot account, posts read and new posts, outcome.",
   },
   {
     value: "posts",
@@ -208,6 +220,13 @@ export const MONITOR_TABS = [
     description: "Changes to settings, channels, bot accounts and news sites.",
   },
 ] as const;
+
+/** What an action of the activity log did (`monitor.Kinds`): the "status" each activity log is filtered by. */
+export const ACTIVITY_KIND_LABEL: Record<ActivityCategory, Record<string, string>> = {
+  posts: { created: "Created", edited: "Edited", published: "Published", rejected: "Rejected", removed: "Revoked", draft: "Back to review" },
+  takedowns: { done: "Done", dismissed: "Dismissed", open: "Reopened" },
+  settings: { settings: "Settings", channel: "Channel", bot: "Bot account", news_source: "News site" },
+};
 
 /** Names of the settings, for the activity log. */
 export const SETTING_LABEL: Record<string, string> = {

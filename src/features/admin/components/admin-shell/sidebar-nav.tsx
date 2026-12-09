@@ -6,6 +6,7 @@ import {
   CaretDownIcon,
   GearSixIcon,
   HandPalmIcon,
+  MegaphoneIcon,
   PulseIcon,
   RobotIcon,
   SquaresFourIcon,
@@ -17,12 +18,15 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { MONITOR_TABS } from "@/lib/constants";
 import { AI_ENABLED } from "@/lib/features";
+import { useHash } from "../../hooks/use-hash";
 
 export interface NavItem {
   href: string;
   label: string;
   icon: Icon;
-  /** Sub-pages, shown as a tree under the item. */
+  /** Where the item's link goes, when not to `href` itself (e.g. the first section of its page). */
+  target?: string;
+  /** Parts of the item's page (href "<page>#<section id>"), shown as a tree under the item. */
   children?: { href: string; label: string }[];
 }
 
@@ -32,44 +36,44 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/admin/posts", label: "Posts", icon: ArticleIcon },
   { href: "/admin/channels", label: "Channels", icon: BroadcastIcon },
   ...(AI_ENABLED ? [{ href: "/admin/automation", label: "AI Automation", icon: RobotIcon }] : []),
+  { href: "/admin/requests", label: "Request posts", icon: MegaphoneIcon },
   { href: "/admin/takedowns", label: "Revoke requests", icon: HandPalmIcon },
   { href: "/admin/bots", label: "Bot account", icon: UserGearIcon },
   {
     href: "/admin/monitor",
+    target: `/admin/monitor#${MONITOR_TABS[0].value}`,
     label: "Monitor",
     icon: PulseIcon,
-    children: MONITOR_TABS.map((t) => ({ href: `/admin/monitor/${t.value}`, label: t.label })),
+    children: MONITOR_TABS.map((t) => ({ href: `/admin/monitor#${t.value}`, label: t.label })),
   },
   { href: "/admin/settings", label: "Settings", icon: GearSixIcon },
 ];
 
-/**
- * The item a path belongs to: the dashboard only on /admin itself, the others for their whole subtree; a sub-page
- * rather than its parent when one matches.
- */
+/** The item a path belongs to: the dashboard only on /admin itself, the others for their whole subtree. */
 export function activeHref(pathname: string) {
-  const hrefs = NAV_ITEMS.flatMap((item) => [item.href, ...(item.children ?? []).map((c) => c.href)]);
-  const match = hrefs.filter((href) => pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`)));
+  const match = NAV_ITEMS.map((item) => item.href).filter((href) => pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`)));
   return match.sort((a, b) => a.length - b.length).at(-1) ?? null;
 }
 
 /**
- * The sidebar links; `badges` puts a small count after an item (e.g. drafts waiting for review). An item with
- * sub-pages is a group: its whole row collapses or expands them (expanded by default while one of them is open,
- * collapsed otherwise; an editor's choice stays while they move between pages).
+ * The sidebar links; `badges` puts a small count after an item (e.g. drafts waiting for review). An item with parts
+ * is a group: its link opens its page at the first section, and its caret collapses or expands the links to its
+ * sections (expanded by default while its page is open, collapsed otherwise; an editor's choice stays while they move
+ * between pages). The section in the URL's hash (e.g. "#posts", kept on the section being read) is marked.
  */
-export function NavLinks({ active, badges = {} }: { active: string | null; badges?: Record<string, ReactNode> }) {
+export function NavLinks({ active, hash = "", badges = {} }: { active: string | null; hash?: string; badges?: Record<string, ReactNode> }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   return (
     <ul className="flex flex-col gap-0.5">
-      {NAV_ITEMS.map(({ href, label, icon: ItemIcon, children }) => {
+      {NAV_ITEMS.map(({ href, target, label, icon: ItemIcon, children }) => {
         const current = href === active;
-        // A parent is highlighted (without being the current page) while one of its sub-pages is open
-        const open = current || Boolean(children?.some((c) => c.href === active));
+        // A group is highlighted while its page is open
+        const open = current;
         const showChildren = expanded[href] ?? open;
         const listId = `nav-${href.replaceAll("/", "-")}`;
         const rowClass = `flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-[15px] transition focus-visible:outline-2 focus-visible:outline-brand ${
-          current ? "bg-surface font-semibold text-ink" : open ? "font-semibold text-ink hover:bg-surface" : "text-muted hover:bg-surface hover:text-ink"
+          // A group's own row is never filled: the marked section under it is
+          current && !children ? "bg-surface font-semibold text-ink" : open ? "font-semibold text-ink hover:bg-surface" : "text-muted hover:bg-surface hover:text-ink"
         }`;
         const content = (
           <>
@@ -81,17 +85,27 @@ export function NavLinks({ active, badges = {} }: { active: string | null; badge
         return (
           <li key={href}>
             {children ? (
-              // A group: the whole row opens or closes its sub-pages
-              <button
-                type="button"
-                aria-expanded={showChildren}
-                aria-controls={listId}
-                onClick={() => setExpanded((e) => ({ ...e, [href]: !showChildren }))}
-                className={rowClass}
-              >
-                {content}
-                <CaretDownIcon size={14} weight="bold" aria-hidden className={`shrink-0 text-muted transition-transform ${showChildren ? "" : "-rotate-90"}`} />
-              </button>
+              // A group: the link opens its page (and shows its sections); the caret only opens or closes them
+              <div className="relative">
+                <Link
+                  href={target ?? href}
+                  aria-current={current ? "page" : undefined}
+                  onClick={() => setExpanded((e) => ({ ...e, [href]: true }))}
+                  className={`${rowClass} pr-10`}
+                >
+                  {content}
+                </Link>
+                <button
+                  type="button"
+                  aria-expanded={showChildren}
+                  aria-controls={listId}
+                  aria-label={`${showChildren ? "Hide" : "Show"} the ${label} sections`}
+                  onClick={() => setExpanded((e) => ({ ...e, [href]: !showChildren }))}
+                  className="absolute top-1 right-1 grid size-8 place-items-center rounded-md text-muted hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
+                >
+                  <CaretDownIcon size={14} weight="bold" aria-hidden className={`transition-transform ${showChildren ? "" : "-rotate-90"}`} />
+                </button>
+              </div>
             ) : (
               <Link href={href} aria-current={current ? "page" : undefined} className={rowClass}>
                 {content}
@@ -100,12 +114,12 @@ export function NavLinks({ active, badges = {} }: { active: string | null; badge
             {children && showChildren && (
               <ul id={listId} aria-label={label} className="mt-0.5 ml-[21px] flex flex-col gap-0.5 border-l border-line pl-3">
                 {children.map((child) => {
-                  const childCurrent = child.href === active;
+                  const childCurrent = current && hash !== "" && child.href.endsWith(hash);
                   return (
                     <li key={child.href}>
                       <Link
                         href={child.href}
-                        aria-current={childCurrent ? "page" : undefined}
+                        aria-current={childCurrent ? "location" : undefined}
                         className={`flex h-9 items-center rounded-lg px-3 text-[14px] transition focus-visible:outline-2 focus-visible:outline-brand ${
                           childCurrent ? "bg-surface font-semibold text-ink" : "text-muted hover:bg-surface hover:text-ink"
                         }`}
@@ -127,5 +141,5 @@ export function NavLinks({ active, badges = {} }: { active: string | null; badge
 
 /** NavLinks with the current page highlighted. Reads the URL, so it must sit inside <Suspense> (see AdminShell). */
 export function ActiveNavLinks({ badges }: { badges?: Record<string, ReactNode> }) {
-  return <NavLinks active={activeHref(usePathname())} badges={badges} />;
+  return <NavLinks active={activeHref(usePathname())} hash={useHash()} badges={badges} />;
 }

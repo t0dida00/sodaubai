@@ -1,1 +1,1 @@
-export { ActivityChart, SearchesChart, TagsChart, TopicsChart } from "./dashboard-charts";
+export { ActivityChart, TagsChart, TopicsChart, ViewsChart} from "./dashboard-charts";
