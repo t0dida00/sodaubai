@@ -76,7 +76,7 @@ describe("ChannelManager", () => {
     ]);
     await user.selectOptions(within(form).getByLabelText(/^Bot/), "1");
     await user.type(within(form).getByLabelText("Channel name"), "Hội Review Cần Thơ");
-    await user.type(within(form).getByLabelText(/Group link/), "https://facebook.com/groups/review-can-tho");
+    await user.type(within(form).getByLabelText(/Group, page or profile link/), "https://facebook.com/groups/review-can-tho");
     await user.click(within(form).getByRole("button", { name: "Add source channel" }));
 
     expect(saveChannel).toHaveBeenCalledTimes(1);
@@ -93,8 +93,8 @@ describe("ChannelManager", () => {
     render(<ChannelManager channels={[]} bots={BOTS} defaultInterval={60} />);
     await user.click(screen.getByRole("button", { name: "Add source channel" }));
     const form = screen.getByRole("form", { name: "Add source channel" });
-    expect(within(form).getByLabelText(/Group link/)).not.toBeRequired();
-    expect(within(form).getByText("Group link").parentElement).toHaveTextContent("optional");
+    expect(within(form).getByLabelText(/Group, page or profile link/)).not.toBeRequired();
+    expect(within(form).getByText("Group, page or profile link").parentElement).toHaveTextContent("optional");
     await user.type(within(form).getByLabelText("Channel name"), "Kênh thủ công");
     await user.click(within(form).getByRole("button", { name: "Add source channel" }));
     const [, , fd] = vi.mocked(saveChannel).mock.calls[0];

@@ -13,10 +13,10 @@ export default function PrivacyPage() {
       intro="Trang này giải thích Sổ Đầu Bài lưu những dữ liệu gì, dùng vào việc gì và bạn có quyền gì với dữ liệu đó."
     >
       <Section title="1. Dữ liệu từ bài đăng công khai">
-        <p>Từ các group đang theo dõi, chúng tôi lưu:</p>
+        <p>Từ các group, trang (page) và trang cá nhân công khai đang theo dõi, chúng tôi lưu:</p>
         <ul>
           <li>nội dung bài đăng, ảnh và video đính kèm;</li>
-          <li>tên group, thời gian đăng, đường dẫn bài gốc;</li>
+          <li>tên group, trang hoặc trang cá nhân, thời gian đăng, đường dẫn bài gốc;</li>
           <li>tên của người hoặc trang đã đăng bài, như hiển thị trên bài gốc.</li>
         </ul>
         <p>

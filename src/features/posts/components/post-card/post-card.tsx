@@ -19,8 +19,14 @@ export function PostCard({ post }: { post: PostDetail }) {
       <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold text-ink">
-            {/* The poster's name as on the original; a post crawled without one only names its group */}
-            {post.author || "Bài đăng"} <span className="font-normal text-muted">trong</span> {post.source.group}
+            {/* The poster's name as on the original; a post crawled without one only names its group; a page's own post names the page once */}
+            {post.author === post.source.group ? (
+              post.author
+            ) : (
+              <>
+                {post.author || "Bài đăng"} <span className="font-normal text-muted">trong</span> {post.source.group}
+              </>
+            )}
           </p>
           <p className="text-[13px] text-muted">{formatDateTime(post.postedAt)}</p>
         </div>

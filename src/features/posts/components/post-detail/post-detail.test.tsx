@@ -135,6 +135,13 @@ describe("PostDetailView", () => {
     expect(header).not.toHaveTextContent("Bài đăng");
   });
 
+  it("names a page once when the post is the page's own (author and channel are the same)", () => {
+    const post = getPost("p1")!;
+    render(<PostDetailView post={{ ...post, author: post.source.group }} related={[]} />);
+    const header = screen.getByRole("article").querySelector("header")!;
+    expect(header.firstElementChild!.firstElementChild).toHaveTextContent(/^Review Sài Gòn$/);
+  });
+
   it("nền trắng không khung: các phần mở đầu bằng cùng một đường kẻ mảnh màu xám, tiêu đề phần cùng kiểu", async () => {
     const { container } = renderPost("p1");
     await screen.findByRole("article");

@@ -29,7 +29,7 @@ export async function ChannelsContent() {
     <>
       <Section title="Source channels" className="mt-6">
         <p className="mt-1 text-sm text-muted">
-          Facebook groups the crawler follows to collect original posts. A paused channel is skipped by the crawler and hidden from
+          Facebook groups, pages and profiles the crawler follows to collect original posts. A paused channel is skipped by the crawler and hidden from
           the public site; its posts are kept.
         </p>
         <ChannelManager channels={channels} bots={bots} defaultInterval={settings.defaultCrawlIntervalMinutes} />

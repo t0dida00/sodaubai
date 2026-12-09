@@ -8,7 +8,7 @@ export const SITE = {
   description: "Tra cứu bài đăng tố cáo, tranh cãi về shop, page và sự việc từ các group mạng xã hội đang theo dõi.",
   /** Contact address shown on the legal pages (env NEXT_PUBLIC_CONTACT_EMAIL); "" while not set, which the pages say. */
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() ?? "",
-  legalUpdatedAt: "08/12/2026",
+  legalUpdatedAt: "09/12/2026",
 } as const;
 
 export const LEGAL_LINKS = [

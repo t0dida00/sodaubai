@@ -67,7 +67,7 @@ export function ChannelManager({
             <State
               icon={<BroadcastIcon size={28} className="text-muted" />}
               title="No source channels yet"
-              text="Add a first Facebook group so the crawler starts collecting posts."
+              text="Add a first Facebook group, page or profile so the crawler starts collecting posts."
             />
           )
         }
@@ -264,13 +264,13 @@ export function ChannelForm({
         <Field label="Channel name" htmlFor={`${prefix}-name`}>
           <input id={`${prefix}-name`} name="name" defaultValue={channel?.name} required autoFocus className={`${inputClass} h-10`} />
         </Field>
-        <Field label="Group link" hint="optional" htmlFor={`${prefix}-url`}>
+        <Field label="Group, page or profile link" hint="optional" htmlFor={`${prefix}-url`}>
           <input
             id={`${prefix}-url`}
             name="url"
             type="url"
             inputMode="url"
-            placeholder="https://facebook.com/groups/…"
+            placeholder="https://facebook.com/groups/… or https://facebook.com/…"
             defaultValue={channel?.url}
             className={`${inputClass} h-10`}
           />
