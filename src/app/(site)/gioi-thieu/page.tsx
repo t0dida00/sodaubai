@@ -117,11 +117,12 @@ export default function AboutPage() {
           </p>
         </Band>
 
-        <Band id="cta" tone="plain" className="text-center">
+        <Band id="cta">
           <BandTitle id="cta">Thử tra một cái tên xem sao.</BandTitle>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <LandingLink href="/">Về trang tra cứu →</LandingLink>
-            <LandingLink href="/huong-dan" tone="accent">
+          {/* Stacked full width on a phone, where half a row breaks the words over two lines; side by side from sm */}
+          <div className="mt-6 flex max-w-[52ch] flex-col gap-3 sm:flex-row">
+            <LandingLink href="/" className="flex-1">Về trang tra cứu →</LandingLink>
+            <LandingLink href="/huong-dan" tone="accent" className="flex-1">
               Xem hướng dẫn
             </LandingLink>
           </div>

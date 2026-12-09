@@ -4,7 +4,8 @@ import { useMemo, type CSSProperties } from "react";
 import Link from "next/link";
 import { CATEGORY_LABEL } from "@/lib/constants";
 import { searchHref } from "@/lib/search-params";
-import type { MetaResponse } from "@/types/post";
+import type { MetaResponse, TrackedGroup } from "@/types/post";
+import { GroupLogo } from "@/components/ui/group-logo";
 
 /**
  * The hero's picture: what the site holds, as a cloud of dots. A big dot is a source — one of the groups or pages
@@ -46,10 +47,12 @@ function seeded(seed: number) {
   };
 }
 
-type Source = { key: string; name: string; href?: string; x: number; y: number };
+/** A source carries its avatar so the dot can show the group's own picture instead of a plain mark. */
+type SourceInput = { key: string; name: string; href?: string; logo?: string | null; fallbackLogo?: string };
+type Source = SourceInput & { x: number; y: number };
 type Tag = { key: string; label: string; href?: string; x: number; y: number; r: number; lit: boolean };
 
-function cloud(sources: { key: string; name: string; href?: string }[], tags: { key: string; label: string; href?: string }[]) {
+function cloud(sources: SourceInput[], tags: { key: string; label: string; href?: string }[]) {
   const rand = seeded(sources.length * 7919 + tags.length * 104729 + 17);
 
   // Sources sit on a ring, pushed in and out a little so they do not read as a circle
@@ -154,7 +157,13 @@ export function KnowledgeGraph({ data }: { data?: MetaResponse }) {
 
     const sourceList = sample
       ? SAMPLE_SOURCES.map((name, i) => ({ key: `s-${i}`, name }))
-      : real.map((g) => ({ key: g.id, name: g.name, href: searchHref({ q: g.name, range: "all" }) }));
+      : real.map((g) => ({
+          key: g.id,
+          name: g.name,
+          href: searchHref({ q: g.name, range: "all" }),
+          logo: g.logo,
+          fallbackLogo: g.fallbackLogo,
+        }));
 
     const topics = data?.topics ?? [];
     const tagList = (
@@ -203,7 +212,7 @@ export function KnowledgeGraph({ data }: { data?: MetaResponse }) {
               key={s.key}
               cx={s.x}
               cy={s.y}
-              r={18}
+              r={22}
               className="landing-pop-shape"
               style={{ "--delay": `${0.2 + i * 0.06}s` } as CSSProperties}
             />
@@ -235,7 +244,12 @@ export function KnowledgeGraph({ data }: { data?: MetaResponse }) {
           >
             <span className="landing-pop block" style={{ "--delay": `${0.2 + i * 0.06}s` } as CSSProperties}>
               <span className="landing-spin-back block">
-                <Dot label={s.name} href={s.href} size="source" />
+                <Dot
+                  label={s.name}
+                  href={s.href}
+                  size="source"
+                  group={s.logo !== undefined || s.fallbackLogo ? { name: s.name, logo: s.logo ?? null, fallbackLogo: s.fallbackLogo } : undefined}
+                />
               </span>
             </span>
           </li>
@@ -252,17 +266,23 @@ export function KnowledgeGraph({ data }: { data?: MetaResponse }) {
   );
 }
 
+/** Avatar drawn for a source in the cloud. */
+const SOURCE_AVATAR = 26;
+
 /** One named dot: a big one for a source, a small one for a tag. Without `href` it is not clickable (sample data). */
 function Dot({
   label,
   href,
   size,
   lit = false,
+  group,
 }: {
   label: string;
   href?: string;
   size: "source" | "tag";
   lit?: boolean;
+  /** A real channel: its avatar stands in for the dot, falling back to initials when it has no picture. */
+  group?: Pick<TrackedGroup, "name" | "logo" | "fallbackLogo">;
 }) {
   // A source is a big dark dot with a bold name; a tag is a small one, the lit ones in the accent colour
   const source = size === "source";
@@ -279,7 +299,11 @@ function Dot({
 
   const body = (
     <span className="flex items-center gap-1.5 whitespace-nowrap">
-      <span aria-hidden className={`shrink-0 rounded-full ${mark}`} />
+      {group ? (
+        <GroupLogo group={group} size={SOURCE_AVATAR} className="ring-2 ring-card" />
+      ) : (
+        <span aria-hidden className={`shrink-0 rounded-full ${mark}`} />
+      )}
       <span className={text}>{label}</span>
     </span>
   );

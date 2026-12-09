@@ -36,7 +36,7 @@ export function Band({
    */
   const inner =
     tone === "card"
-      ? "rounded-3xl bg-card px-5 py-10 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:px-10 sm:py-14"
+      ? "rounded-2xl bg-card p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
       : "py-10 sm:py-14";
   return (
     // 64px gutters on either side of the content on a wide screen; narrower on a phone, where 64px leaves no room
@@ -99,17 +99,21 @@ export function LandingLink({
   href,
   children,
   tone = "brand",
+  className = "",
 }: {
   href: string;
   children: ReactNode;
   tone?: "brand" | "accent";
+  /** Lets a caller size the button, e.g. a pair sharing a row half and half. */
+  className?: string;
 }) {
   const color =
     tone === "accent" ? "bg-sand text-bark hover:bg-sand/70" : "bg-flame text-white hover:bg-flame/85";
   return (
     <Link
       href={href}
-      className={`inline-flex h-11 items-center rounded-2xl px-5 text-[15px] font-semibold transition ${color}`}
+      // Padding rather than a fixed height, so the label sits in the middle of a roomier button
+      className={`inline-flex items-center justify-center whitespace-nowrap rounded-2xl px-7 py-3.5 text-[15px] font-semibold transition ${color} ${className}`}
     >
       {children}
     </Link>
@@ -142,7 +146,7 @@ export function StepCard({
   icon?: ReactNode;
 }) {
   return (
-    <li className={`flex flex-col rounded-2xl border border-line-warm p-5 ${STEP_TINT[(step - 1) % STEP_TINT.length]}`}>
+    <li className={`flex flex-col rounded-lg border border-line-warm p-6 ${STEP_TINT[(step - 1) % STEP_TINT.length]}`}>
       <div className="flex items-start justify-between gap-3">
         <span className="inline-flex items-center rounded-full bg-bark px-3 py-1 text-[13px] font-medium text-white">
           Bước {String(step).padStart(2, "0")}
@@ -181,7 +185,7 @@ export function NumberedRow({
   children: ReactNode;
 }) {
   return (
-    <li className="flex items-start gap-4 rounded-2xl border border-line-warm bg-linear-to-r from-canvas to-card p-4 sm:p-5">
+    <li className="flex items-start gap-4 rounded-lg border border-line-warm bg-linear-to-r from-canvas to-card p-6">
       <span
         aria-hidden
         className="flex size-10 shrink-0 items-center justify-center rounded-full bg-bark text-sm font-semibold text-white"
@@ -217,7 +221,7 @@ export function PointCard({
   children: ReactNode;
 }) {
   return (
-    <li className={`rounded-2xl border border-line-warm p-5 ${STEP_TINT[index % STEP_TINT.length]}`}>
+    <li className={`rounded-lg border border-line-warm p-6 ${STEP_TINT[index % STEP_TINT.length]}`}>
       <Heading className="text-[15px] font-semibold text-bark">{title}</Heading>
       <p className="mt-2 text-sm leading-relaxed text-bark-soft">{children}</p>
     </li>
@@ -227,7 +231,7 @@ export function PointCard({
 /** One question of a FAQ list: a native <details>, so it opens before JavaScript loads. */
 export function Question({ q, children }: { q: string; children: ReactNode }) {
   return (
-    <details className="group rounded-2xl border border-line-warm bg-linear-to-r from-canvas to-card px-5 py-4 open:from-tint-lilac open:to-card">
+    <details className="group rounded-lg border border-line-warm bg-linear-to-r from-canvas to-card p-6 open:from-tint-lilac open:to-card">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-bark">
         {q}
         <span

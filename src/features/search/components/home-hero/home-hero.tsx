@@ -149,7 +149,8 @@ function Stats({ data }: { data?: MetaResponse }) {
   if (figures.length === 0 && data.groups.length === 0) {
     return (
       <Band id="stats">
-        <div className="mx-auto max-w-[52ch] text-center">
+        {/* Left-aligned like every other band: a centred card read as a different kind of section */}
+        <div className="max-w-[52ch]">
           <Badge>Trang đang khởi động</Badge>
           <BandTitle id="stats" highlight="nhưng sắp có.">
             Chưa có bài viết nào,
@@ -226,13 +227,13 @@ function ScamKinds() {
           <li key={k.category}>
             <Link
               href={searchHref({ category: k.category, range: "all" })}
-              className={`flex h-full flex-col rounded-2xl p-5 transition hover:shadow-[0_2px_8px_rgba(0,0,0,0.06)] ${TINT_CLASS[k.tint]}`}
+              className={`flex h-full flex-col rounded-lg p-6 transition hover:shadow-[0_2px_8px_rgba(0,0,0,0.06)] ${TINT_CLASS[k.tint]}`}
             >
               <p className="text-[13px] text-bark-soft">{k.lead}</p>
               <h3 className="mt-2 inline-flex self-start rounded-full bg-bark px-3.5 py-1.5 text-[15px] font-semibold text-white">
                 {k.heading}
               </h3>
-              <p className="mt-4 rounded-xl bg-card/80 p-3 text-sm leading-relaxed text-bark">&ldquo;{k.quote}&rdquo;</p>
+              <p className="mt-4 rounded-lg bg-card/80 p-6 text-sm leading-relaxed text-bark">&ldquo;{k.quote}&rdquo;</p>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {k.signs.map((s) => (
                   <li key={s} className="rounded-full bg-card/70 px-2.5 py-1 text-[13px] text-bark-soft">

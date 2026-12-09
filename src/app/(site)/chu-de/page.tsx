@@ -67,12 +67,12 @@ export default function TopicsPage() {
           <ul className="mt-8 grid gap-4 sm:grid-cols-2">
             {SCAM_KINDS.map((k) => (
               <li key={k.category}>
-                <div className={`flex h-full flex-col rounded-2xl p-5 sm:p-6 ${TINT_CLASS[k.tint]}`}>
+                <div className={`flex h-full flex-col rounded-lg p-6 ${TINT_CLASS[k.tint]}`}>
                   <p className="text-[13px] text-bark-soft">{k.lead}</p>
                   <h2 className="mt-2 inline-flex self-start rounded-full bg-bark px-3.5 py-1.5 text-[15px] font-semibold text-white">
                     {k.heading}
                   </h2>
-                  <p className="mt-4 rounded-xl bg-card/80 p-3 text-sm leading-relaxed text-bark">
+                  <p className="mt-4 rounded-lg bg-card/80 p-6 text-sm leading-relaxed text-bark">
                     &ldquo;{k.quote}&rdquo;
                   </p>
                   <h3 className="mt-4 text-[13px] font-semibold text-bark">Thường thấy</h3>
@@ -113,11 +113,12 @@ export default function TopicsPage() {
           </ul>
         </Band>
 
-        <Band id="cta" tone="plain" className="text-center">
+        <Band id="cta">
           <BandTitle id="cta">Thử tra một cái tên xem sao.</BandTitle>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <LandingLink href="/">Về trang tra cứu →</LandingLink>
-            <LandingLink href="/huong-dan" tone="accent">
+          {/* Stacked full width on a phone, where half a row breaks the words over two lines; side by side from sm */}
+          <div className="mt-6 flex max-w-[52ch] flex-col gap-3 sm:flex-row">
+            <LandingLink href="/" className="flex-1">Về trang tra cứu →</LandingLink>
+            <LandingLink href="/huong-dan" tone="accent" className="flex-1">
               Xem hướng dẫn
             </LandingLink>
           </div>

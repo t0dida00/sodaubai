@@ -50,7 +50,7 @@ export default function FaqPage() {
 
         <Band id="more">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl bg-tint-mint p-5">
+            <div className="rounded-lg bg-tint-mint p-6">
               <h2 className="text-[15px] font-semibold text-bark">Còn thắc mắc khác?</h2>
               <p className="mt-2 text-sm leading-relaxed text-bark-soft">
                 {SITE.contactEmail ? (
@@ -75,7 +75,7 @@ export default function FaqPage() {
                 )}
               </p>
             </div>
-            <div className="rounded-2xl bg-tint-lilac p-5">
+            <div className="rounded-lg bg-tint-lilac p-6">
               <h2 className="text-[15px] font-semibold text-bark">Biết một vụ việc chưa có ở đây?</h2>
               <p className="mt-2 text-sm leading-relaxed text-bark-soft">
                 Dán link bài viết vào ô đề xuất; người kiểm duyệt sẽ xem.
@@ -87,11 +87,12 @@ export default function FaqPage() {
           </div>
         </Band>
 
-        <Band id="cta" tone="plain" className="text-center">
+        <Band id="cta">
           <BandTitle id="cta">Thử tra một cái tên xem sao.</BandTitle>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <LandingLink href="/">Về trang tra cứu →</LandingLink>
-            <LandingLink href="/chu-de" tone="accent">
+          {/* Stacked full width on a phone, where half a row breaks the words over two lines; side by side from sm */}
+          <div className="mt-6 flex max-w-[52ch] flex-col gap-3 sm:flex-row">
+            <LandingLink href="/" className="flex-1">Về trang tra cứu →</LandingLink>
+            <LandingLink href="/chu-de" tone="accent" className="flex-1">
               Các kiểu vụ việc
             </LandingLink>
           </div>

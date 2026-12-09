@@ -126,7 +126,7 @@ export default function GuidePage() {
             </BandTitle>
           </div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl bg-tint-mint p-5">
+            <div className="rounded-lg bg-tint-mint p-6">
               <h2 className="text-[15px] font-semibold text-bark">Đề xuất vụ việc</h2>
               <p className="mt-2 text-sm leading-relaxed text-bark-soft">
                 Bấm nút &ldquo;Đề xuất vụ việc&rdquo; ở đầu trang, dán link bài viết và ghi chú nếu muốn. Tên và email
@@ -136,7 +136,7 @@ export default function GuidePage() {
                 <SuggestButton />
               </p>
             </div>
-            <div className="rounded-2xl bg-tint-rose p-5">
+            <div className="rounded-lg bg-tint-rose p-6">
               <h2 className="text-[15px] font-semibold text-bark">Yêu cầu gỡ bài</h2>
               <p className="mt-2 text-sm leading-relaxed text-bark-soft">
                 Nếu một bài nói về bạn, mở bài đó và bấm &ldquo;Yêu cầu gỡ bài&rdquo;. Cho biết bạn liên quan thế nào và
@@ -153,11 +153,12 @@ export default function GuidePage() {
           </div>
         </Band>
 
-        <Band id="cta" tone="plain" className="text-center">
+        <Band id="cta">
           <BandTitle id="cta">Sẵn sàng tra thử chưa?</BandTitle>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <LandingLink href="/">Về trang tra cứu →</LandingLink>
-            <LandingLink href="/faq" tone="accent">
+          {/* Stacked full width on a phone, where half a row breaks the words over two lines; side by side from sm */}
+          <div className="mt-6 flex max-w-[52ch] flex-col gap-3 sm:flex-row">
+            <LandingLink href="/" className="flex-1">Về trang tra cứu →</LandingLink>
+            <LandingLink href="/faq" tone="accent" className="flex-1">
               Câu hỏi thường gặp
             </LandingLink>
           </div>
