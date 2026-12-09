@@ -205,19 +205,6 @@ export function KnowledgeGraph({ data }: { data?: MetaResponse }) {
             <line key={i} x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} className="landing-draw" style={timing(l)} />
           ))}
         </g>
-        {/* Halo behind each source dot */}
-        <g className="fill-bark/10">
-          {sources.map((s, i) => (
-            <circle
-              key={s.key}
-              cx={s.x}
-              cy={s.y}
-              r={22}
-              className="landing-pop-shape"
-              style={{ "--delay": `${0.2 + i * 0.06}s` } as CSSProperties}
-            />
-          ))}
-        </g>
       </svg>
 
       {/* The named dots are HTML on top, so their labels stay crisp and can be links. They pop in one after another. */}
@@ -266,10 +253,10 @@ export function KnowledgeGraph({ data }: { data?: MetaResponse }) {
   );
 }
 
-/** Avatar drawn for a source in the cloud. */
-const SOURCE_AVATAR = 26;
+/** The avatar is the source's dot, so it is drawn big enough to read as one. */
+const SOURCE_AVATAR = 40;
 
-/** One named dot: a big one for a source, a small one for a tag. Without `href` it is not clickable (sample data). */
+/** A named point of the cloud: a source's avatar with its name, or a tag's label. Without `href` it is not clickable (sample data). */
 function Dot({
   label,
   href,
@@ -284,33 +271,37 @@ function Dot({
   /** A real channel: its avatar stands in for the dot, falling back to initials when it has no picture. */
   group?: Pick<TrackedGroup, "name" | "logo" | "fallbackLogo">;
 }) {
-  // A source is a big dark dot with a bold name; a tag is a small one, the lit ones in the accent colour
+  // A source carries its avatar; a tag is the written word alone, the lit ones in the accent colour
   const source = size === "source";
-  const mark = source
-    ? "size-3.5 bg-bark"
-    : lit
-      ? "size-2.5 bg-flame"
-      : "size-2 bg-bark/35";
+  // Only a source without an avatar still draws a mark; a tag is its label alone.
+  const mark = "size-3.5 bg-bark";
   const text = source
-    ? "text-[13px] font-semibold text-bark"
+    ? "text-[11px] font-semibold text-bark"
     : lit
       ? "text-[11px] font-medium text-flame-ink"
       : "text-[11px] text-bark-soft";
 
-  const body = (
-    <span className="flex items-center gap-1.5 whitespace-nowrap">
+  /*
+   * A source stacks: its avatar stands where the dot used to be and the name sits under it, centred and small, so
+   * the picture reads as a cloud of faces rather than a row of words. A tag is its label on one line, with no mark
+   * before it: "#tag" already says what it is.
+   */
+  const body = source ? (
+    <span className="flex w-28 flex-col items-center gap-1">
       {group ? (
         <GroupLogo group={group} size={SOURCE_AVATAR} className="ring-2 ring-card" />
       ) : (
-        <span aria-hidden className={`shrink-0 rounded-full ${mark}`} />
+        <span aria-hidden className={`rounded-full ${mark}`} />
       )}
-      <span className={text}>{label}</span>
+      <span className={`text-center leading-tight ${text}`}>{label}</span>
     </span>
+  ) : (
+    <span className={`block whitespace-nowrap ${text}`}>{label}</span>
   );
 
   if (!href) return <span className="block">{body}</span>;
   return (
-    <Link href={href} className="hover-patch -mx-1.5 block px-1.5">
+    <Link href={href} className={`hover-patch block ${source ? "-m-1 p-1" : "-mx-1.5 px-1.5"}`}>
       {body}
     </Link>
   );
