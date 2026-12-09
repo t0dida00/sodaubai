@@ -1,0 +1,341 @@
+"use client";
+
+import { ArrowUpRightIcon, BroadcastIcon, CircleNotchIcon, PlusIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { startTransition, useActionState, useState, useTransition, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { DataTable, type Column } from "@/components/ui/data-table";
+import { followCrawl } from "../../store/crawl-watch-store";
+import { State } from "@/components/ui/state";
+import { toast, withToast } from "@/components/ui/toast";
+import { BOT_STATUS_LABEL } from "@/lib/constants";
+import { formatDateTime } from "@/lib/format";
+import type { BotAccount, Channel, ChannelInput } from "@/types/admin";
+import { crawlChannel, saveChannel, setChannelActive, type ActionState } from "../../actions";
+import { Field, inputClass, SelectBox } from "../fields";
+import { BotStatusBadge, Pill } from "../marks";
+
+/**
+ * Source channels ("source channels", tracked groups) the crawler fetches original posts from: add one, edit one in place, pause or resume it. A paused channel is skipped by the crawler and hidden
+ * from the public group list; its posts stay.
+ */
+export function ChannelManager({
+  channels,
+  bots,
+  defaultInterval,
+}: {
+  channels: Channel[];
+  /** Crawler accounts a channel can be assigned to. */
+  bots: BotAccount[];
+  defaultInterval: number;
+}) {
+  // "new", a channel id, or null: only one form is open at a time
+  const [editing, setEditing] = useState<string | null>(null);
+  const close = () => setEditing(null);
+
+  return (
+    <>
+      <div className="mt-3 flex items-center justify-between gap-3 border-b border-line pb-3">
+        <p className="text-sm text-muted">
+          {channels.filter((c) => c.active).length} tracked · {channels.length} channels
+        </p>
+        {editing !== "new" && (
+          <Button variant="primary" onClick={() => setEditing("new")}>
+            <PlusIcon size={16} weight="bold" aria-hidden /> Add source channel
+          </Button>
+        )}
+      </div>
+
+      {editing === "new" && (
+        <div className="border-b border-line py-5">
+          <h3 className="text-[17px] font-bold text-ink">Add source channel</h3>
+          <ChannelForm bots={bots} defaultInterval={defaultInterval} onDone={close} />
+        </div>
+      )}
+
+      <DataTable
+        label="Source channels"
+        columns={columns(editing, setEditing)}
+        rows={channels}
+        rowKey={(c) => c.id}
+        expanded={(c) =>
+          editing === c.id && (
+            <ChannelForm key={JSON.stringify(c)} channel={c} bots={bots} defaultInterval={defaultInterval} onDone={close} />
+          )
+        }
+        empty={
+          editing !== "new" && (
+            <State
+              icon={<BroadcastIcon size={28} className="text-muted" />}
+              title="No source channels yet"
+              text="Add a first Facebook group so the crawler starts collecting posts."
+            />
+          )
+        }
+        minWidth={1020}
+      />
+    </>
+  );
+}
+
+const toInput = (c: Channel, active = c.active): ChannelInput => ({
+  name: c.name,
+  url: c.url,
+  externalId: c.externalId ?? "",
+  members: c.members,
+  crawlIntervalMinutes: c.crawlIntervalMinutes,
+  active,
+  botId: c.bot?.id ?? null,
+});
+
+function columns(editing: string | null, setEditing: (id: string) => void): Column<Channel>[] {
+  return [
+    {
+      key: "index",
+      header: "#",
+      className: "w-[40px] tabular-nums text-muted",
+      cell: (_c, i) => i + 1,
+    },
+    {
+      key: "name",
+      header: "Channel",
+      // A channel without a link shows its name as plain text
+      cell: (c) =>
+        c.url ? (
+          <a
+            id={`channel-${c.id}`}
+            href={c.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded font-semibold text-ink underline-offset-[3px] hover:text-brand-dark hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            {c.name}
+            <ArrowUpRightIcon size={12} weight="bold" aria-hidden className="text-faint" />
+          </a>
+        ) : (
+          <span id={`channel-${c.id}`} className="font-semibold text-ink">
+            {c.name}
+          </span>
+        ),
+    },
+    {
+      key: "bot",
+      header: "Bot",
+      className: "w-[190px]",
+      // The crawler account reading the channel; its status only when it is not running
+      cell: (c) =>
+        c.bot ? (
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-ink">{c.bot.label}</span>
+            {c.bot.status !== "active" && <BotStatusBadge status={c.bot.status} />}
+          </span>
+        ) : (
+          <span className="text-muted">Not assigned</span>
+        ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      className: "w-[130px] whitespace-nowrap",
+      cell: (c) => (c.active ? <Pill tone="ok">Tracked</Pill> : <Pill tone="neutral">Paused</Pill>),
+    },
+    {
+      key: "lastCrawledAt",
+      header: "Last crawled",
+      className: "w-[150px] whitespace-nowrap",
+      cell: (c) =>
+        c.lastCrawledAt ? (
+          <time dateTime={c.lastCrawledAt} className="tabular-nums text-muted">
+            {formatDateTime(c.lastCrawledAt)}
+          </time>
+        ) : (
+          <span className="text-muted">Never</span>
+        ),
+    },
+    {
+      key: "posts",
+      header: "Posts",
+      className: "w-[130px] whitespace-nowrap",
+      cell: (c) => (
+        <>
+          <span className="tabular-nums">{c.posts.total}</span>
+          {c.posts.draft > 0 && <span className="text-warn"> ({c.posts.draft} to review)</span>}
+        </>
+      ),
+    },
+    {
+      key: "actions",
+      header: <span className="sr-only">Actions</span>,
+      className: "w-[290px] text-right",
+      cell: (c) => <ChannelActions channel={c} editing={editing === c.id} onEdit={() => setEditing(c.id)} />,
+    },
+  ];
+}
+
+function ChannelActions({
+  channel: c,
+  editing,
+  onEdit,
+}: {
+  channel: Channel;
+  editing: boolean;
+  onEdit: () => void;
+}) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string>();
+  const toggle = () =>
+    start(async () => {
+      const result = await setChannelActive(c.id, toInput(c, !c.active));
+      setError(result.error);
+      if (!result.error) toast(c.active ? "Channel paused" : "Channel tracked again");
+    });
+  // "Crawl now" only queues the crawl: the backend answers at once. The shell's CrawlWatcher then keeps its progress
+  // toast on screen (on every page) and reloads this list as the crawl moves on, which is what the row shows.
+  const [asking, startAsking] = useTransition();
+  const crawl = () =>
+    startAsking(async () => {
+      const previous = c.lastCrawl?.finishedAt ?? null;
+      const result = await crawlChannel(c.id);
+      setError(result.error);
+      if (!result.error) followCrawl({ id: c.id, name: c.name, previous });
+    });
+  if (editing) return <span className="text-[13px] text-muted">Editing</span>;
+  // While the channel is being crawled the progress takes the place of all its actions
+  if (c.crawlState) {
+    return (
+      <span role="status" className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-ink">
+        <CircleNotchIcon size={15} weight="bold" aria-hidden className="animate-spin text-brand motion-reduce:animate-none" />
+        {c.crawlState === "running" ? "Crawling…" : "Waiting to crawl…"}
+      </span>
+    );
+  }
+  // The last crawl failed: say why until a later crawl goes through
+  const crawlFailure = c.lastCrawl?.status === "failed" ? c.lastCrawl.message : null;
+  return (
+    <div className="flex flex-col items-end gap-1.5">
+      <div className="flex items-center justify-end gap-1.5">
+        {c.active && c.bot && (
+          <Button size="sm" onClick={crawl} disabled={asking} aria-describedby={`channel-${c.id}`}>
+            Crawl now
+          </Button>
+        )}
+        <Button size="sm" onClick={onEdit} aria-describedby={`channel-${c.id}`}>
+          Edit
+        </Button>
+        <Button size="sm" onClick={toggle} disabled={pending} aria-describedby={`channel-${c.id}`}>
+          {c.active ? "Pause" : "Track again"}
+        </Button>
+      </div>
+      {(error ?? crawlFailure) && (
+        <p role="alert" className="max-w-[260px] text-right text-[13px] text-danger">
+          {error ?? `Last crawl failed: ${crawlFailure}`}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Add (no `channel`) or edit form. The backend checks every field and answers with the message shown here. */
+export function ChannelForm({
+  channel,
+  bots,
+  defaultInterval,
+  onDone,
+}: {
+  channel?: Channel;
+  bots: BotAccount[];
+  defaultInterval: number;
+  onDone: () => void;
+}) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(
+    withToast(saveChannel.bind(null, channel?.id ?? null), channel ? "Channel saved" : "Channel added", onDone),
+    {});
+  const prefix = channel ? `channel-${channel.id}` : "channel-new";
+
+  // Submit without React's automatic form reset, so a rejected save keeps what was typed
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    startTransition(() => action(fd));
+  };
+
+  return (
+    <form onSubmit={submit} noValidate aria-label={channel ? `Edit channel ${channel.name}` : "Add source channel"} className="mt-4 max-w-[760px]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Channel name" htmlFor={`${prefix}-name`}>
+          <input id={`${prefix}-name`} name="name" defaultValue={channel?.name} required autoFocus className={`${inputClass} h-10`} />
+        </Field>
+        <Field label="Group link" hint="optional" htmlFor={`${prefix}-url`}>
+          <input
+            id={`${prefix}-url`}
+            name="url"
+            type="url"
+            inputMode="url"
+            placeholder="https://facebook.com/groups/…"
+            defaultValue={channel?.url}
+            className={`${inputClass} h-10`}
+          />
+        </Field>
+        <Field label="Members" htmlFor={`${prefix}-members`}>
+          <input
+            id={`${prefix}-members`}
+            name="members"
+            inputMode="numeric"
+            defaultValue={channel?.members ?? ""}
+            className={`${inputClass} h-10`}
+          />
+        </Field>
+        <Field label="Crawl interval" hint="minutes, 15–1440" htmlFor={`${prefix}-interval`}>
+          <input
+            id={`${prefix}-interval`}
+            name="crawlIntervalMinutes"
+            type="number"
+            min={15}
+            max={1440}
+            step={5}
+            defaultValue={channel?.crawlIntervalMinutes ?? defaultInterval}
+            className={`${inputClass} h-10`}
+          />
+        </Field>
+        <Field label="Bot" hint="the account that crawls this channel" htmlFor={`${prefix}-bot`}>
+          <SelectBox id={`${prefix}-bot`} name="botId" defaultValue={channel?.bot?.id ?? ""} className="h-10">
+              <option value="">Not assigned</option>
+              {bots.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.status === "active" ? b.label : `${b.label} (${BOT_STATUS_LABEL[b.status]})`}
+                </option>
+              ))}
+          </SelectBox>
+        </Field>
+        <Field label="Group ID" hint="optional" htmlFor={`${prefix}-external`}>
+          <input
+            id={`${prefix}-external`}
+            name="externalId"
+            defaultValue={channel?.externalId ?? ""}
+            className={`${inputClass} h-10`}
+          />
+        </Field>
+        <label className="flex items-center gap-2.5 self-end pb-2.5 text-sm text-ink">
+          <input
+            type="checkbox"
+            name="active"
+            defaultChecked={channel?.active ?? true}
+            className="size-4 accent-brand"
+          />
+          Track this channel
+        </label>
+      </div>
+      {state.error && (
+        <p role="alert" className="mt-4 flex items-start gap-1.5 text-sm text-danger">
+          <WarningCircleIcon size={18} aria-hidden className="mt-px shrink-0" />
+          {state.error}
+        </p>
+      )}
+      <div className="mt-5 flex gap-2">
+        <Button type="submit" variant="primary" disabled={pending}>
+          {pending ? "Saving…" : channel ? "Save changes" : "Add source channel"}
+        </Button>
+        <Button onClick={onDone}>Cancel</Button>
+      </div>
+    </form>
+  );
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a6f4f"/><stop offset="1" stop-color="#cfc09a"/></linearGradient></defs>
+<rect width="1200" height="750" fill="url(#g)"/>
+<circle cx="864" cy="225" r="68" fill="#fff" fill-opacity=".35"/>
+<path d="M0 585 L360 375 L660 540 L900 435 L1200 600 V750 H0Z" fill="#000" fill-opacity=".18"/>
+<text x="600" y="375" text-anchor="middle" font-family="system-ui,sans-serif" font-size="45" font-weight="600" fill="#fff">Ảnh minh họa 5</text>
+<text x="600" y="428" text-anchor="middle" font-family="system-ui,sans-serif" font-size="26" fill="#fff" fill-opacity=".8">1200 × 750</text>
+</svg>

@@ -1,0 +1,213 @@
+import type { ListFilters } from "@/features/admin/lib/list-params";
+import type {
+  ActivityCategory,
+  ActivityLog,
+  AdminPost,
+  AdminPostList,
+  AdminSession,
+  AdminState,
+  AutomationOverview,
+  BotAccount,
+  BotInput,
+  CrawlLog,
+  CrawlOutcome,
+  Channel,
+  ChannelInput,
+  NewsSource,
+  NewsSourceInput,
+  Dashboard,
+  Editor,
+  LinkInput,
+  NewPostInput,
+  PostUpdate,
+  Settings,
+  Removal,
+  SettingsResponse, TakedownList, TakedownStatus } from "@/types/admin";
+import { io } from "next/cache";
+import { backendApiUrl, backendHeaders } from "./backend";
+
+/*
+ * Client for the backend's admin API (/api/v1/admin/*). Server-only: the session token lives in an httpOnly cookie
+ * (server/admin-session.ts) and is sent as a Bearer token. Nothing here is cached: admin data is per editor and must
+ * always be fresh.
+ */
+
+/** Shown when the backend cannot be reached at all. */
+export const UNREACHABLE_MESSAGE = "Cannot reach the data server, please try again later";
+/** Shown when BACKEND_URL is not set: the admin area only works against the backend. */
+export const NO_BACKEND_MESSAGE = "The admin area is not connected to the data server (BACKEND_URL is missing)";
+
+/**
+ * The backend's few messages shared by the public and the admin API (internal/httpx: bad request, not found, rate
+ * limit, internal error…) are Vietnamese, for the public site; the admin shows them in English. Every other admin API
+ * message is already English.
+ */
+const SHARED_MESSAGES: Record<string, string> = {
+  "Không có quyền truy cập": "Access denied",
+  "Dữ liệu gửi lên không hợp lệ": "The data sent is not valid",
+  "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút": "Too many requests, please try again in a few minutes",
+  "Không tìm thấy đường dẫn": "Address not found",
+  "Phương thức không được hỗ trợ": "Method not supported",
+  "Đã có lỗi xảy ra, vui lòng thử lại sau": "Something went wrong, please try again later",
+};
+
+/** Error from the admin API; `message` is the backend's (English) message, safe to show to the editor. */
+export class AdminApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "AdminApiError";
+  }
+}
+
+export function adminEnabled() {
+  return Boolean(process.env.BACKEND_URL);
+}
+
+async function request<T>(
+  path: string,
+  {
+    method = "GET",
+    token,
+    body,
+    visitor,
+  }: { method?: string; token?: string; body?: unknown; /** the visitor's address (login throttling) */ visitor?: string } = {},
+): Promise<T> {
+  if (!adminEnabled()) throw new AdminApiError(503, NO_BACKEND_MESSAGE);
+
+  // Admin data is per request. Pages read the session cookie first, and with Partial Prefetching cookies() can resolve
+  // during a runtime prerender, where the request below reads the clock and fails the prerender. io() keeps everything
+  // after it out of every prerender; in a real request, server action or route handler it resolves immediately.
+  await io();
+
+  const headers = backendHeaders(visitor, { accept: "application/json" });
+  if (token) headers.authorization = `Bearer ${token}`;
+  if (body !== undefined) headers["content-type"] = "application/json";
+
+  let res: Response;
+  try {
+    res = await fetch(`${backendApiUrl()}/admin${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
+  } catch (error) {
+    console.error(`admin API ${method} ${path} failed`, error);
+    throw new AdminApiError(503, UNREACHABLE_MESSAGE);
+  }
+
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const message = typeof data?.error === "string" ? data.error : UNREACHABLE_MESSAGE;
+    throw new AdminApiError(res.status, SHARED_MESSAGES[message] ?? message);
+  }
+  return data as T;
+}
+
+const postPath = (id: string) => `/posts/${encodeURIComponent(id)}`;
+
+/** Monitor: calendar days (YYYY-MM-DD, Vietnam time, both included) a log is limited to; an absent end is open. */
+export interface LogDateRange {
+  from?: string;
+  to?: string;
+}
+
+export const adminApi = {
+  /** `visitor` is the address of whoever logs in: failed attempts are throttled per address and email. */
+  login: (email: string, password: string, visitor?: string) =>
+    request<AdminSession>("/login", { method: "POST", body: { email, password }, visitor }),
+  logout: (token: string) => request<void>("/logout", { method: "POST", token }),
+  me: (token: string) => request<Editor>("/me", { token }),
+
+  /** One page of a tab; `filters` narrows it ("all" / "" = not filtered) and the counts follow. */
+  listPosts: (token: string, state: AdminState, page: number, filters?: ListFilters) => {
+    const params = new URLSearchParams({ state, page: String(page) });
+    if (filters && filters.relevance !== "all") params.set("relevance", filters.relevance);
+    if (filters?.group) params.set("group", filters.group);
+    if (filters && filters.origin !== "all") params.set("origin", filters.origin);
+    if (filters?.title?.trim()) params.set("title", filters.title.trim());
+    return request<AdminPostList>(`/posts?${params}`, { token });
+  },
+  getPost: (token: string, id: string) => request<AdminPost>(postPath(id), { token }),
+  updatePost: (token: string, id: string, update: PostUpdate) =>
+    request<AdminPost>(postPath(id), { method: "PUT", token, body: update }),
+  /** `removal` is required to take a post down (state "removed"). */
+  setState: (token: string, id: string, state: AdminState, removal?: Removal) =>
+    request<AdminPost>(`${postPath(id)}/state`, { method: "POST", token, body: { state, ...removal } }),
+  setLinks: (token: string, id: string, links: LinkInput[]) =>
+    request<AdminPost>(`${postPath(id)}/links`, { method: "PUT", token, body: links }),
+  createPost: (token: string, input: NewPostInput) =>
+    request<AdminPost>("/posts", { method: "POST", token, body: input }),
+
+  dashboard: (token: string) => request<Dashboard>("/dashboard", { token }),
+
+  listChannels: (token: string) => request<Channel[]>("/channels", { token }),
+  createChannel: (token: string, input: ChannelInput) =>
+    request<{ id: string }>("/channels", { method: "POST", token, body: input }),
+  updateChannel: (token: string, id: string, input: ChannelInput) =>
+    request<{ id: string }>(`/channels/${encodeURIComponent(id)}`, { method: "PUT", token, body: input }),
+  /** Queues a crawl of the channel; the backend answers at once and crawls in the background (see Channel.crawlState). */
+  crawlChannel: (token: string, id: string) =>
+    request<{ queued: boolean }>(`/channels/${encodeURIComponent(id)}/crawl`, { method: "POST", token }),
+
+  listNewsSources: (token: string) => request<NewsSource[]>("/news-sources", { token }),
+  createNewsSource: (token: string, input: NewsSourceInput) =>
+    request<{ id: number }>("/news-sources", { method: "POST", token, body: input }),
+  updateNewsSource: (token: string, id: number, input: NewsSourceInput) =>
+    request<{ id: number }>(`/news-sources/${id}`, { method: "PUT", token, body: input }),
+
+  listBots: (token: string) => request<BotAccount[]>("/bots", { token }),
+  createBot: (token: string, input: BotInput) => request<BotAccount>("/bots", { method: "POST", token, body: input }),
+  updateBot: (token: string, id: number, input: BotInput) =>
+    request<BotAccount>(`/bots/${id}`, { method: "PUT", token, body: input }),
+  /** Opens a login window on the backend's machine and waits (minutes) until a person has logged the account in. */
+  loginBot: (token: string, id: number) => request<void>(`/bots/${id}/login`, { method: "POST", token }),
+
+  automation: (token: string) => request<AutomationOverview>("/automation", { token }),
+
+  /** Monitor: one page of crawls (newest first), optionally of one status / channel, with every channel's last crawl. */
+  crawlLog: (
+    token: string,
+    {
+      status,
+      group,
+      page,
+      pageSize,
+      from,
+      to,
+    }: { status?: CrawlOutcome; group?: string; page: number; pageSize?: number } & LogDateRange,
+  ) => {
+    const params = new URLSearchParams({ page: String(page) });
+    if (status) params.set("status", status);
+    if (group) params.set("group", group);
+    if (from) params.set("from", from);
+    if (to) params.set("to", to);
+    if (pageSize) params.set("pageSize", String(pageSize));
+    return request<CrawlLog>(`/monitor/crawls?${params}`, { token });
+  },
+  /** Monitor: one page of editors' and the system's actions in a group, newest first. */
+  activityLog: (token: string, category: ActivityCategory, page: number, pageSize?: number, range: LogDateRange = {}) => {
+    const params = new URLSearchParams({ category, page: String(page) });
+    if (pageSize) params.set("pageSize", String(pageSize));
+    if (range.from) params.set("from", range.from);
+    if (range.to) params.set("to", range.to);
+    return request<ActivityLog>(`/monitor/activity?${params}`, { token });
+  },
+
+  setTelegramToken: (token: string, botToken: string) =>
+    request<SettingsResponse>("/settings/telegram-token", { method: "PUT", token, body: { token: botToken } }),
+  testTelegram: (token: string) => request<void>("/settings/telegram-test", { method: "POST", token }),
+
+  listTakedowns: (token: string, status: TakedownStatus | "all") =>
+    request<TakedownList>(`/takedown-requests?status=${status}`, { token }),
+  setTakedownStatus: (token: string, id: number, status: TakedownStatus, note: string) =>
+    request<void>(`/takedown-requests/${id}`, { method: "POST", token, body: { status, note } }),
+
+  getSettings: (token: string) => request<SettingsResponse>("/settings", { token }),
+  updateSettings: (token: string, settings: Settings) =>
+    request<SettingsResponse>("/settings", { method: "PUT", token, body: settings }),
+};

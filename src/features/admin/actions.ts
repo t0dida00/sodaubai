@@ -1,0 +1,279 @@
+"use server";
+
+import { refresh, updateTag } from "next/cache";
+import { headers } from "next/headers";
+import { redirect, unstable_rethrow } from "next/navigation";
+import { AdminApiError, UNREACHABLE_MESSAGE, adminApi, type LogDateRange } from "@/server/admin-api";
+import { HOME_PATH, LOGIN_PATH, clearSession, getSessionToken, requireToken, saveSession } from "@/server/admin-session";
+import { PUBLIC_POSTS_TAG, clientIp } from "@/server/backend";
+import { LOG_PAGE_SIZE } from "@/lib/constants";
+import type { AdminPost, AdminState, BotInput, ChannelInput, CrawlStatus, NewsSourceInput, TakedownStatus, Removal, ActivityCategory, CrawlOutcome } from "@/types/admin";
+import {
+  parseBotForm,
+  parseChannelForm,
+  parseNewsSourceForm,
+  parseNewPostForm,
+  parsePostForm,
+  parseSettingsForm,
+  toLinkInputs,
+  type LinkDraft,
+} from "./lib/form";
+
+/*
+ * Server actions of the admin area. Every action checks the session itself (actions are reachable by direct POST);
+ * the backend checks it again. Errors come back as `{ error }` with a message for the editor.
+ */
+
+export interface ActionState {
+  error?: string;
+  /** Set on success; changes on every success so forms can react to it. */
+  doneAt?: number;
+  /** Bulk actions: how many records were changed (also when some failed). */
+  done?: number;
+  /** Set on success by actions that end on another page: the client goes there (after its toast). */
+  href?: string;
+}
+
+export async function login(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const email = String(fd.get("email") ?? "").trim();
+  const password = String(fd.get("password") ?? "");
+  if (!email || !password) return { error: "Enter your email and password" };
+
+  try {
+    await saveSession(await adminApi.login(email, password, clientIp(await headers())));
+  } catch (error) {
+    return failure(error);
+  }
+  redirect(HOME_PATH);
+}
+
+export async function logout() {
+  const token = await getSessionToken();
+  if (token) await adminApi.logout(token).catch(() => {}); // the cookie goes away either way
+  await clearSession();
+  redirect(LOGIN_PATH);
+}
+
+export async function savePost(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  return mutate((token) => adminApi.updatePost(token, id, parsePostForm(fd)));
+}
+
+export async function saveLinks(id: string, rows: LinkDraft[]): Promise<ActionState> {
+  return mutate((token) => adminApi.setLinks(token, id, toLinkInputs(rows)));
+}
+
+export async function changeState(id: string, from: AdminState, to: AdminState, removal?: Removal): Promise<ActionState> {
+  // Leaving "published" also changes what the public sees
+  return mutate((token) => adminApi.setState(token, id, to, removal), from === "published");
+}
+
+/** At most this many posts change in one bulk action (a page of the list has 20). */
+const BULK_LIMIT = 100;
+
+/**
+ * Moves several posts of one tab to another state (bulk action). Every post is tried, each checked by the backend
+ * like a single change: `done` says how many went through, and `error` (when some did not) how many failed and why
+ * the first one did.
+ */
+export async function changeStates(ids: string[], from: AdminState, to: AdminState, removal?: Removal): Promise<ActionState> {
+  const token = await requireToken();
+  const wanted = [...new Set(ids)].slice(0, BULK_LIMIT);
+  let done = 0;
+  let firstError: string | undefined;
+  for (const id of wanted) {
+    try {
+      await adminApi.setState(token, id, to, removal);
+      done++;
+    } catch (error) {
+      firstError ??= failure(await signOutOn401(error)).error;
+    }
+  }
+  if (done > 0) {
+    // Publishing, or leaving "published", changes what the public sees
+    if (from === "published" || to === "published") updateTag(PUBLIC_POSTS_TAG);
+    else refresh();
+  }
+  const failed = wanted.length - done;
+  if (failed > 0) return { done, error: `${failed} post${failed === 1 ? "" : "s"} could not be changed: ${firstError}` };
+  return { done, doneAt: Date.now() };
+}
+
+/** Creates a manual draft; `href` is its review screen, which the form then opens. */
+export async function createPost(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const token = await requireToken();
+  let id: string;
+  try {
+    id = (await adminApi.createPost(token, parseNewPostForm(fd))).id;
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+  refresh(); // the sidebar's draft count changes too
+  return { doneAt: Date.now(), href: `/admin/posts/${encodeURIComponent(id)}` };
+}
+
+/** Adds a channel (`id` null) or replaces one. Channels are public (/meta), so the public caches are expired. */
+export async function saveChannel(id: string | null, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  return saveChannelInput(id, parseChannelForm(fd));
+}
+
+/** Pauses or resumes a channel, keeping its other fields. */
+export async function setChannelActive(id: string, input: ChannelInput): Promise<ActionState> {
+  return saveChannelInput(id, input);
+}
+
+async function saveChannelInput(id: string | null, input: ChannelInput) {
+  return change(
+    (token) => (id ? adminApi.updateChannel(token, id, input) : adminApi.createChannel(token, input)),
+    true,
+  );
+}
+
+/** Adds a news source (`id` null) or replaces one. News sources are not public. */
+export async function saveNewsSource(id: number | null, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  return saveNewsSourceInput(id, parseNewsSourceForm(fd));
+}
+
+/** Pauses or resumes a news source, keeping its name and domain. */
+export async function setNewsSourceActive(id: number, input: NewsSourceInput): Promise<ActionState> {
+  return saveNewsSourceInput(id, input);
+}
+
+async function saveNewsSourceInput(id: number | null, input: NewsSourceInput) {
+  return change((token) => (id ? adminApi.updateNewsSource(token, id, input) : adminApi.createNewsSource(token, input)));
+}
+
+/** Marks a takedown request handled, dismissed, or open again, with the editor's note. */
+export async function setTakedownStatus(id: number, status: TakedownStatus, note: string): Promise<ActionState> {
+  return change((token) => adminApi.setTakedownStatus(token, id, status, note));
+}
+
+/** Adds a crawler account (`id` null, starts paused) or replaces one. */
+export async function saveBot(id: number | null, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const input = parseBotForm(fd);
+  return change((token) => (id ? adminApi.updateBot(token, id, input) : adminApi.createBot(token, input)));
+}
+
+/** Activates or pauses a crawler account, keeping its label and secret name. */
+export async function setBotStatus(id: number, input: BotInput): Promise<ActionState> {
+  return change((token) => adminApi.updateBot(token, id, input));
+}
+
+/**
+ * Asks for a channel to be crawled now ("Crawl now"). The backend only queues it and answers at once; the crawl runs
+ * in the background and the channel list shows its progress (`crawlState`, then `lastCrawl`).
+ */
+export async function crawlChannel(id: string): Promise<ActionState> {
+  return change((token) => adminApi.crawlChannel(token, id));
+}
+
+/**
+ * How the channels' crawls are going, for the shell's progress toasts (`CrawlWatcher`). It is polled in the
+ * background, so it never redirects or refreshes: without a session or on an error there is simply nothing to show.
+ */
+export async function crawlStatus(): Promise<{ crawls?: CrawlStatus[] }> {
+  const token = await getSessionToken();
+  if (!token) return {};
+  try {
+    const channels = await adminApi.listChannels(token);
+    return { crawls: channels.map(({ id, name, crawlState, lastCrawl }) => ({ id, name, crawlState, lastCrawl })) };
+  } catch (error) {
+    unstable_rethrow(error);
+    return {};
+  }
+}
+
+/**
+ * Opens a browser window on the crawler's machine for a person to log the bot account in ("Log in"), and waits
+ * until they are done (up to a few minutes). The password is typed there, never here.
+ */
+export async function loginBot(id: number): Promise<ActionState> {
+  return change((token) => adminApi.loginBot(token, id));
+}
+
+export async function saveSettings(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return change((token) => adminApi.updateSettings(token, parseSettingsForm(fd)));
+}
+
+/** Saves the Telegram bot token ("" removes it). The token goes to the backend and is never sent back. */
+export async function saveTelegramToken(botToken: string): Promise<ActionState> {
+  return change((token) => adminApi.setTelegramToken(token, botToken.trim()));
+}
+
+/** Sends a test message to the Telegram chat set up in the settings. */
+export async function testTelegram(): Promise<ActionState> {
+  const token = await requireToken();
+  try {
+    await adminApi.testTelegram(token);
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+  return { doneAt: Date.now() };
+}
+
+/** Monitor: one step of a crawl log's "all logs" view (pages of LOG_PAGE_SIZE, newest first). */
+export async function loadCrawlLog(filters: { status?: CrawlOutcome; group?: string } & LogDateRange, page: number) {
+  const token = await requireToken();
+  try {
+    const log = await adminApi.crawlLog(token, { ...filters, page, pageSize: LOG_PAGE_SIZE });
+    return { items: log.items, total: log.total, page: log.page };
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+}
+
+/** Monitor: one step of an activity log's "all logs" view. */
+export async function loadActivityLog(category: ActivityCategory, page: number, range: LogDateRange = {}) {
+  const token = await requireToken();
+  try {
+    const log = await adminApi.activityLog(token, category, page, LOG_PAGE_SIZE, range);
+    return { items: log.items, total: log.total, page: log.page };
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+}
+
+/** Runs an admin API change that is not about one post, then refreshes the page (and the public caches if asked). */
+async function change(run: (token: string) => Promise<unknown>, affectsPublic = false): Promise<ActionState> {
+  const token = await requireToken();
+  try {
+    await run(token);
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+  if (affectsPublic) updateTag(PUBLIC_POSTS_TAG);
+  else refresh();
+  return { doneAt: Date.now() };
+}
+
+/**
+ * Runs an admin API change, then refreshes the page. If the post is (or just was) public, the public caches are
+ * expired too, so the public post page, search and sitemap show the change right away.
+ */
+async function mutate(run: (token: string) => Promise<AdminPost>, wasPublic = false): Promise<ActionState> {
+  const token = await requireToken();
+  let post: AdminPost;
+  try {
+    post = await run(token);
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+  if (wasPublic || post.state === "published") updateTag(PUBLIC_POSTS_TAG);
+  else refresh();
+  return { doneAt: Date.now() };
+}
+
+/** An expired session ends on the login page; any other error is passed on. */
+async function signOutOn401(error: unknown) {
+  if (error instanceof AdminApiError && error.status === 401) {
+    await clearSession();
+    redirect(LOGIN_PATH);
+  }
+  return error;
+}
+
+function failure(error: unknown): ActionState {
+  unstable_rethrow(error);
+  if (error instanceof AdminApiError) return { error: error.message };
+  console.error("admin action failed", error);
+  return { error: UNREACHABLE_MESSAGE };
+}

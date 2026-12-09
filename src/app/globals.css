@@ -1,26 +1,101 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/*
+ * Tailwind v4 drops the default cursor: pointer on <button>. Restore it for every clickable element (links already have it);
+ * disabled elements keep the normal cursor. cursor-* classes on individual elements (e.g. cursor-zoom-in) can still override
+ * since utilities come in a later layer than base.
+ */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --font-sans: var(--font-sans-vn), system-ui, sans-serif;
+  /* Serif for the post title and lead paragraph on the detail page: reads like a newspaper */
+  --font-serif: var(--font-serif-vn), Georgia, serif;
+  /* White background, neutral charcoal text; the notebook logo.s green is used only as an accent */
+  --color-page: #ffffff;
+  --color-surface: #f2f2f2;
+  /* Thin divider line between items */
+  --color-line: #e6e6e6;
+  /* Border for clickable elements — dark enough to stand out on white */
+  --color-line-strong: #8c8c8c;
+  --color-ink: #222222;
+  --color-muted: #5c5c5c;
+  /* Input placeholder text: ~4.7:1 contrast on white */
+  --color-faint: #737373;
+  --color-brand: #15803d;
+  --color-brand-dark: #166534;
+  /* Highlight background for matched keywords */
+  --color-blip: #dcfce7;
+  /* Admin status colors: destructive actions and errors, and warnings (unsaved edits, media awaiting blur) */
+  --color-danger: #b42318;
+  --color-danger-soft: #fef3f2;
+  --color-warn: #b54708;
+  --color-warn-soft: #fffaeb;
+}
+
+/* Topic chips fade in when "Tất cả chủ đề" is clicked (components/topic-list.tsx) */
+.topic-enter {
+  animation: topic-in 260ms ease-out both;
+}
+
+@keyframes topic-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+
+/* Horizontal scrolling group strip: two copies of the list back to back, shifting by exactly half loops seamlessly */
+.marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
+.marquee-track {
+  animation: marquee 32s linear infinite;
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* A toast slides up into the bottom-right corner */
+.toast-in {
+  animation: toast-in 180ms ease-out both;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topic-enter,
+  .toast-in {
+    animation: none;
+  }
+  .marquee {
+    overflow-x: auto;
+    mask-image: none;
+  }
+  .marquee-track {
+    animation: none;
+    /* Static: centered when it fits, manually scrollable when longer */
+    margin-inline: auto;
+  }
+  .marquee-clone {
+    display: none;
+  }
 }
