@@ -47,6 +47,6 @@ describe("channelSampleCsv", () => {
   it("is a file the import reads without errors", () => {
     const { rows, errors } = parseChannelCsv(channelSampleCsv());
     expect(errors).toEqual([]);
-    expect(rows).toEqual([{ line: 2, name: "Hóng biến đường phố", url: "https://www.facebook.com/groups/example", externalId: "", members: 0, crawlIntervalMinutes: 60, bot: "" }]);
+    expect(rows).toEqual([{ line: 2, name: "Hóng biến đường phố", url: "https://www.facebook.com/groups/example", externalId: "", members: 0, crawlIntervalMinutes: 120, bot: "" }]);
   });
 });

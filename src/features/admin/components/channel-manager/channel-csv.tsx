@@ -16,7 +16,7 @@ export function ChannelCsv({ count, bots = [] }: { count: number; bots?: string[
       sampleName="channels-sample.csv"
       importFile={importChannels}
       imported={(n: number) => `Imported ${n} channel${n === 1 ? "" : "s"}`}
-      columnsHint={`Columns: ${CHANNEL_IMPORT_COLUMNS.join(", ")} (only Channel is required; Bot is the name of a bot account as shown under Bot accounts, empty for none; Crawl interval in minutes, empty for 60). “Download sample file” gives a file in the right format.`}
+      columnsHint={`Columns: ${CHANNEL_IMPORT_COLUMNS.join(", ")} (only Channel is required; Bot is the name of a bot account as shown under Bot accounts, empty for none; Crawl interval in minutes, empty for 120). “Download sample file” gives a file in the right format.`}
     />
   );
 }

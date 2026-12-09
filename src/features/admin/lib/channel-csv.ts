@@ -41,7 +41,7 @@ export function channelsToCsv(channels: Channel[]): string {
  * existing bot account, so the sample imports as it is; "" when there is none).
  */
 export function channelSampleCsv(bot = ""): string {
-  return toCsv([[...CHANNEL_IMPORT_COLUMNS], ["Hóng biến đường phố", "https://www.facebook.com/groups/example", "", 0, 60, bot]]);
+  return toCsv([[...CHANNEL_IMPORT_COLUMNS], ["Hóng biến đường phố", "https://www.facebook.com/groups/example", "", 0, 120, bot]]);
 }
 
 /** A whole number, or 0 for an empty field; null when it is not one. */
