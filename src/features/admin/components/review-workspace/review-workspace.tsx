@@ -196,7 +196,9 @@ function PostFields({
       </Field>
 
       <fieldset className="min-w-0">
-        <legend className="text-sm font-semibold text-ink">Subject</legend>
+        <legend className="text-sm font-semibold text-ink">
+          Subject <span className="font-normal text-muted">(the kind is optional: the first name is used when it is empty)</span>
+        </legend>
         <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <input
             ref={subjectName}
@@ -210,7 +212,7 @@ function PostFields({
             ref={subjectKind}
             name="subjectKind"
             aria-label="Subject kind"
-            placeholder="Kind, e.g. Spa"
+            placeholder="Kind, e.g. Spa (optional)"
             defaultValue={post.subject?.kind ?? ""}
             className={`${inputClass} h-9`}
           />

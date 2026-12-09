@@ -195,7 +195,7 @@ The ingestion pipeline itself (sources, batching, agents, media storage, what is
 
 ## Domain (`types/post.ts`)
 
-- `Post`: `subject` = a shop/brand/page/public figure, or `null` if it is just an event. `status`: `verified | unverified | responded`. There is **no severity or score** ("mức độ"/"điểm"): removed from the contract, the backend (migration `00006_drop_severity`), the mock and the UI; do not add it back.
+- `Post`: `subject` = a shop/brand/page/public figure, or `null` if it is just an event. Its **kind is optional in the admin**: left empty, the backend fills it with the first of the names ("MASTER ANH ĐỨC, Nguyễn Anh Đức" → "MASTER ANH ĐỨC"), which is what the home page's "Đang hot" then shows. `status`: `verified | unverified | responded`. There is **no severity or score** ("mức độ"/"điểm"): removed from the contract, the backend (migration `00006_drop_severity`), the mock and the UI; do not add it back.
 - **Topics and tags are one thing**: a post's `tags` are its `categories` written as labels (`lua-dao` → tag "Lừa đảo", shown "#Lừa đảo"). The admin forms have no tag field; `topicTags()` in `features/admin/lib/form.ts` fills `tags` from the selected topics on every save and on manual posts.
 - `PostDetail` extends `Post` with `content` (the text as crawled), `author` (the poster's name as on the original, `""` when not known), `media` (images/videos as crawled, nothing blurred; each with the source's `src` and, once copied, our `fallbackSrc`), `aiSummary` (`{ text }`, shown only when `AI_ENABLED`), `archive`. There are **no reaction, comment or share counts** (`engagement`): removed from the contract, the backend, the mock and the UI; do not add them back.
 

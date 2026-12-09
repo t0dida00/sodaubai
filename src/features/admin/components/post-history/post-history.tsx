@@ -19,6 +19,8 @@ export function describeAction(entry: AuditEntry) {
       }
       return (
         `Moved from “${ADMIN_STATE_LABEL[entry.details.from]}” to “${ADMIN_STATE_LABEL[entry.details.to]}”` +
+        // Done from the editors' Telegram chat, not the admin
+        (entry.details.via === "telegram" ? " from Telegram" : "") +
         // Taken down with a reason: say which
         (entry.details.reason
           ? `. Reason: ${removalText({ reason: entry.details.reason, note: entry.details.note ?? "" })}`

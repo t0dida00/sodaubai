@@ -88,7 +88,7 @@ export type AdminMediaItem = MediaItem;
  */
 export type AuditEntry = { editor: string; at: string } & (
   | { action: "update"; details: { fields: string[] } }
-  | { action: "state"; details: { from: AdminState; to: AdminState; auto?: boolean; reason?: RemovalReason; note?: string } }
+  | { action: "state"; details: { from: AdminState; to: AdminState; auto?: boolean; via?: string; reason?: RemovalReason; note?: string } }
   | { action: "links"; details: { count: number } }
   | { action: "create"; details: { origin: PostOrigin } }
   | { action: "takedown"; details: { status: TakedownStatus } }

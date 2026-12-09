@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import type { AuditEntry } from "@/types/admin";
 import { PostHistory, describeAction } from "./post-history";
 
 const at = "2026-12-06T22:00:00+07:00";
@@ -46,5 +47,11 @@ describe("PostHistory", () => {
     expect(
       describeAction({ action: "state", details: { from: "published", to: "removed", reason: "privacy", note: "ảnh có mặt trẻ em" }, editor: "A", at }),
     ).toBe("Moved from “Published” to “Revoked”. Reason: Ảnh hưởng quyền riêng tư — ảnh có mặt trẻ em");
+  });
+
+  it("says when a state change was made from the Telegram chat", () => {
+    expect(describeAction({ action: "state", details: { from: "draft", to: "published", via: "telegram" } } as AuditEntry)).toBe(
+      "Moved from “Pending review” to “Published” from Telegram",
+    );
   });
 });
