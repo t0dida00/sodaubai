@@ -36,7 +36,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/admin/posts", label: "Posts", icon: ArticleIcon },
   { href: "/admin/channels", label: "Channels", icon: BroadcastIcon },
   ...(AI_ENABLED ? [{ href: "/admin/automation", label: "AI Automation", icon: RobotIcon }] : []),
-  { href: "/admin/requests", label: "Request posts", icon: MegaphoneIcon },
+  { href: "/admin/requests", label: "Post requests", icon: MegaphoneIcon },
   { href: "/admin/takedowns", label: "Revoke requests", icon: HandPalmIcon },
   { href: "/admin/bots", label: "Bot account", icon: UserGearIcon },
   {

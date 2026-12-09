@@ -11,7 +11,7 @@ const fieldClass =
 
 /**
  * "Đề xuất vụ việc": opens a dialog where a visitor pastes the link to a post about an incident, with an optional
- * note, name and email. Sent to /api/post-request; the editors see it under "Request posts" in the admin.
+ * note, name and email. Sent to /api/post-request; the editors see it under "Post requests" in the admin.
  * It is a tinted, rounded button that draws the eye, the same in the top bar and under the home page's search box.
  */
 export function SuggestButton() {

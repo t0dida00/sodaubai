@@ -369,7 +369,7 @@ export interface TakedownList {
   counts: Record<TakedownStatus, number>;
 }
 
-/** Where a post suggested by the public stands ("Request posts"). */
+/** Where a post suggested by the public stands ("Post requests"). */
 export type PostRequestStatus = "open" | "done" | "dismissed";
 
 /** A post suggested from the public site ("Đề xuất vụ việc"): a link, and an optional note, name and email. */

@@ -100,6 +100,7 @@ export function TakedownListView({
           />
         }
         minWidth={1100}
+        cards
       />
     </>
   );
@@ -116,12 +117,14 @@ function columns(
       key: "index",
       header: "#",
       className: "w-[40px] tabular-nums text-muted",
+      card: "none",
       cell: (_r, i) => i + 1,
     },
     {
       key: "post",
       header: "Post",
       className: "min-w-[220px]",
+      card: "title",
       cell: (r) => (
         <div className="max-w-[320px]">
           {r.postId ? (
@@ -163,6 +166,7 @@ function columns(
       key: "reason",
       header: "Reason",
       className: "min-w-[240px]",
+      card: "body",
       cell: (r) => (
         <p className="max-w-[360px] whitespace-pre-line text-ink [overflow-wrap:anywhere]">
           {r.reason}
@@ -173,6 +177,7 @@ function columns(
       key: "createdAt",
       header: "Sent",
       className: "w-[140px] whitespace-nowrap",
+      card: "meta",
       cell: (r) => (
         <time dateTime={r.createdAt} className="tabular-nums text-muted">
           {formatDateTime(r.createdAt)}
@@ -183,6 +188,8 @@ function columns(
       key: "status",
       header: "Handling",
       className: "w-[180px]",
+      // On a card only the status shows beside the title; who handled it is under "More details"
+      card: "badge",
       cell: (r) =>
         r.status === "open" ? (
           <span className="text-[13px] font-semibold text-warn">
@@ -193,22 +200,24 @@ function columns(
             <p className="font-semibold text-ink">
               {TAKEDOWN_STATUS_LABEL[r.status]}
             </p>
-            <p>
-              {r.handledBy}
-              {r.handledAt && `, ${formatDateTime(r.handledAt)}`}
-            </p>
-            {r.note && (
-              <p className="mt-0.5 text-ink [overflow-wrap:anywhere]">
-                “{r.note}”
-              </p>
-            )}
+            <div className="max-md:hidden">
+              <HandledBy request={r} />
+            </div>
           </div>
         ),
+    },
+    {
+      // Phones only: who handled the request, under the card's "More details"
+      key: "handled",
+      header: "Handled",
+      className: "md:hidden",
+      cell: (r) => (r.status === "open" ? null : <HandledBy request={r} />),
     },
     {
       key: "actions",
       header: <span className="sr-only">Actions</span>,
       className: "w-[110px] text-right",
+      card: "actions",
       cell: (r) =>
         open !== r.id && (
           <Button
@@ -222,6 +231,19 @@ function columns(
         ),
     },
   ];
+}
+
+/** Who handled a request, when, and their note. */
+function HandledBy({ request: r }: { request: TakedownRequest }) {
+  return (
+    <>
+      <p>
+        {r.handledBy}
+        {r.handledAt && `, ${formatDateTime(r.handledAt)}`}
+      </p>
+      {r.note && <p className="mt-0.5 text-ink [overflow-wrap:anywhere]">“{r.note}”</p>}
+    </>
+  );
 }
 
 /** Inline decision on one request: take the post down if it is still public, then record the outcome with a note. */

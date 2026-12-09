@@ -112,6 +112,7 @@ export function RequestListView({ data, status }: { data: PostRequestList; statu
         <SelectAll checked={rows.length > 0 && count === rows.length} some={count > 0} onChange={(on) => setChosen(new Set(on ? rows.map((r) => r.id) : []))} />
       ),
       className: "w-[28px]",
+      card: "lead",
       cell: (r) => (
         <input
           type="checkbox"
@@ -123,11 +124,12 @@ export function RequestListView({ data, status }: { data: PostRequestList; statu
         />
       ),
     },
-    { key: "n", header: "#", className: "w-[40px] tabular-nums text-muted", cell: (r) => offset + rows.indexOf(r) + 1 },
+    { key: "n", header: "#", className: "w-[40px] tabular-nums text-muted", card: "none", cell: (r) => offset + rows.indexOf(r) + 1 },
     {
       key: "link",
       header: "Link",
-      className: "w-[260px] max-w-[260px]",
+      card: "title",
+      className: "w-[260px] max-w-[260px] max-md:max-w-none",
       // Only an http(s) address is a link (the backend accepts nothing else; this guards against anything stored before)
       cell: (r) =>
         isWebAddress(r.url) ? (
@@ -137,7 +139,7 @@ export function RequestListView({ data, status }: { data: PostRequestList; statu
             target="_blank"
             rel="noopener noreferrer nofollow"
             title={r.url}
-            className="flex max-w-[260px] items-center gap-1 font-medium text-ink hover:text-brand-dark hover:underline"
+            className="flex max-w-[260px] items-center gap-1 font-medium text-ink hover:text-brand-dark hover:underline max-md:max-w-full"
           >
             <span className="truncate">{r.url}</span>
             <ArrowUpRightIcon size={12} aria-hidden className="shrink-0" />
@@ -151,13 +153,22 @@ export function RequestListView({ data, status }: { data: PostRequestList; statu
     {
       key: "source",
       header: "Source",
+      card: "badge",
       className: "w-[140px] text-ink",
       cell: (r) => sourceName(r.url) ?? <span className="text-faint">—</span>,
     },
     {
       key: "note",
       header: "Note",
-      cell: (r) => (r.note ? <p className="line-clamp-3 whitespace-pre-line text-ink">{r.note}</p> : <span className="text-faint">—</span>),
+      card: "body",
+      cell: (r) =>
+        r.note ? (
+          <p className="line-clamp-3 whitespace-pre-line text-ink">{r.note}</p>
+        ) : (
+          <span data-blank className="text-faint">
+            —
+          </span>
+        ),
     },
     {
       key: "from",
@@ -180,6 +191,7 @@ export function RequestListView({ data, status }: { data: PostRequestList; statu
     {
       key: "date",
       header: "Date",
+      card: "meta",
       className: "w-[150px] whitespace-nowrap text-muted",
       cell: (r) => (
         <>
@@ -196,6 +208,7 @@ export function RequestListView({ data, status }: { data: PostRequestList; statu
     {
       key: "actions",
       header: <span className="sr-only">Actions</span>,
+      card: "actions",
       className: "w-[1%] whitespace-nowrap text-right",
       cell: (r) => (
         <div className="flex justify-end gap-2">
@@ -282,7 +295,7 @@ export function RequestListView({ data, status }: { data: PostRequestList; statu
               </p>
             )}
           </div>
-          <DataTable label="Suggested posts" columns={columns} rows={rows} rowKey={(r) => r.id} minWidth={1100} />
+          <DataTable label="Suggested posts" columns={columns} rows={rows} rowKey={(r) => r.id} minWidth={1100} cards />
           <div className="mt-4">
             <Pagination
               lang="en"

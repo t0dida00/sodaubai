@@ -3,10 +3,10 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 /**
  * Where a column goes when the table shows as cards (`cards`, phones): the leading control (a checkbox), the title,
  * a badge beside it, a line of short facts joined by "·" (an empty one, a cell holding only an element with
- * `data-blank`, is left out), the row's actions, or nowhere. Columns without a place are
+ * `data-blank`, is left out), a full-width text under them (a note, a reason), the row's actions, or nowhere. Columns without a place are
  * the card's details: hidden until its "More details" is opened, each under its header.
  */
-export type CardPlace = "lead" | "title" | "badge" | "meta" | "actions" | "none";
+export type CardPlace = "lead" | "title" | "badge" | "meta" | "body" | "actions" | "none";
 
 export interface Column<T> {
   key: string;
@@ -26,6 +26,7 @@ const CARD_CELL: Record<CardPlace | "details", string> = {
   title: "max-md:order-20 max-md:min-w-0 max-md:flex-1",
   badge: "max-md:order-30 max-md:shrink-0",
   meta: "max-md:order-40 max-md:text-[13px] max-md:text-muted",
+  body: "max-md:order-55 max-md:basis-full",
   // Left-aligned on a card, whatever the cell's own alignment on wider screens
   actions:
     "max-md:order-60 max-md:basis-full max-md:text-left max-md:[&_.items-end]:items-start max-md:[&_.justify-end]:justify-start max-md:[&_.text-right]:text-left",
@@ -108,7 +109,9 @@ export function DataTable<T>({
                 <tr
                   className={`align-top ${extra ? "" : "border-b border-line"} ${
                     cards
-                      ? "group/card max-md:flex max-md:flex-wrap max-md:items-start max-md:gap-x-2 max-md:gap-y-2 max-md:rounded-lg max-md:border max-md:border-line max-md:p-3"
+                      ? `group/card max-md:flex max-md:flex-wrap max-md:items-start max-md:gap-x-2 max-md:gap-y-2 max-md:rounded-lg max-md:border max-md:border-line max-md:p-3 ${
+                          extra ? "max-md:rounded-b-none max-md:border-b-0" : ""
+                        }`
                       : ""
                   }`}
                 >
@@ -139,7 +142,12 @@ export function DataTable<T>({
                   )}
                 </tr>
                 {extra && (
-                  <tr className="border-b border-line">
+                  // On a card, the expanded part hangs under it as one piece
+                  <tr
+                    className={`border-b border-line ${
+                      cards ? "max-md:-mt-3 max-md:block max-md:rounded-b-lg max-md:border-x max-md:border-line max-md:px-3 max-md:[&>td]:block" : ""
+                    }`}
+                  >
                     <td colSpan={columns.length} className="pb-5">
                       {extra}
                     </td>

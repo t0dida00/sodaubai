@@ -29,7 +29,7 @@ export const TAKEDOWN_RELATION_ADMIN_LABEL: Record<keyof typeof TAKEDOWN_RELATIO
 /** Status of a takedown request in the admin. */
 export const TAKEDOWN_STATUS_LABEL = { open: "Open", done: "Done", dismissed: "Dismissed" } as const;
 
-/** Where a post suggested by the public stands ("Request posts"), and the change each status offers. */
+/** Where a post suggested by the public stands ("Post requests"), and the change each status offers. */
 export const POST_REQUEST_STATUS_LABEL = { open: "Open", done: "Done", dismissed: "Dismissed" } as const;
 export const POST_REQUEST_ACTION_LABEL = { open: "Reopen", done: "Mark done", dismissed: "Dismiss" } as const;
 export const POST_REQUEST_DONE_LABEL = { open: "Reopened", done: "Marked done", dismissed: "Dismissed" } as const;

@@ -28,7 +28,7 @@ describe("NavLinks", () => {
       "Dashboard",
       "Posts4",
       "Channels",
-      "Request posts",
+      "Post requests",
       "Revoke requests",
       "Bot account",
       "Monitor",

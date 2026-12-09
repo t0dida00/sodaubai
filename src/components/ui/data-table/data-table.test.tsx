@@ -48,6 +48,7 @@ describe("DataTable", () => {
       { key: "name", header: "Tên", card: "title", cell: (r) => r.name },
       { key: "place", header: "Nơi", card: "meta", cell: () => "Quận 7" },
       { key: "note", header: "Ghi chú", cell: () => "Chi tiết" },
+      { key: "reason", header: "Lý do", card: "body", cell: () => "Vì sao" },
       { key: "n", header: "#", card: "none", cell: (_r, i) => i + 1 },
     ];
     render(<DataTable label="Danh sách" columns={cardColumns} rows={[{ id: 1, name: "An" }]} rowKey={(r) => r.id} minWidth={900} cards />);
@@ -56,7 +57,7 @@ describe("DataTable", () => {
     expect(table.style.getPropertyValue("--table-min-width")).toBe("900px");
     expect(table.style.minWidth).toBe("");
     const cells = within(screen.getAllByRole("row")[1]).getAllByRole("cell");
-    expect(cells.slice(0, 4).map((c) => c.dataset.card)).toEqual(["title", "meta", "details", "none"]);
+    expect(cells.slice(0, 5).map((c) => c.dataset.card)).toEqual(["title", "meta", "details", "body", "none"]);
     // A detail shows its header before the value
     expect(cells[2]).toHaveAttribute("data-label", "Ghi chú");
     expect(cells[2].className).toContain("group-has-[details[open]]/card:block");

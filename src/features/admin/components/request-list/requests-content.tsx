@@ -24,7 +24,7 @@ export async function RequestsContent({ searchParams }: { searchParams: Promise<
   return <RequestListView data={data} status={status} />;
 }
 
-/** Open requests, next to "Request posts" in the sidebar; nothing when there are none or the count fails. */
+/** Open requests, next to "Post requests" in the sidebar; nothing when there are none or the count fails. */
 export async function OpenRequestCount() {
   const { token } = await getEditor();
   const count = await adminApi
