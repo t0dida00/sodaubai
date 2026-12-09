@@ -27,6 +27,14 @@ const TAGS_PER_SOURCE = 7;
 /** Sources shown while the site has no channel yet: plain kinds of page, not real names. */
 const SAMPLE_SOURCES = ["Group review", "Page cộng đồng", "Group mua bán", "Group cư dân", "Page tin tức"];
 
+/*
+ * Coordinates are rounded to two decimals before they reach an attribute. The generator is deterministic, but a
+ * raw `Math.cos` result carries 17 significant digits, and Node and the browser do not always print such a number
+ * the same way ("355.15634358778664" against "355.1563435877867"). React compares those as strings, so the page
+ * hydrated with a mismatch on the graph's circles and lines. Two decimals are far finer than a pixel here.
+ */
+const round = (n: number) => Math.round(n * 100) / 100;
+
 /** A small deterministic generator: the same seed always gives the same cloud. */
 function seeded(seed: number) {
   let s = (seed >>> 0) || 1;
@@ -50,8 +58,8 @@ function cloud(sources: { key: string; name: string; href?: string }[], tags: { 
     const radius = 210 + rand() * 90;
     return {
       ...s,
-      x: Math.max(110, Math.min(W - 110, W / 2 + Math.cos(angle) * radius)),
-      y: Math.max(60, Math.min(H - 60, H / 2 + Math.sin(angle) * radius * 0.95)),
+      x: round(Math.max(110, Math.min(W - 110, W / 2 + Math.cos(angle) * radius))),
+      y: round(Math.max(60, Math.min(H - 60, H / 2 + Math.sin(angle) * radius * 0.95))),
     };
   });
 
@@ -74,8 +82,8 @@ function cloud(sources: { key: string; name: string; href?: string }[], tags: { 
     let x = 0;
     let y = 0;
     for (let tries = 0; tries < 14; tries++) {
-      x = Math.max(70, Math.min(W - 70, owner.x + Math.cos(angle) * distance));
-      y = Math.max(20, Math.min(H - 20, owner.y + Math.sin(angle) * distance * 0.9));
+      x = round(Math.max(70, Math.min(W - 70, owner.x + Math.cos(angle) * distance)));
+      y = round(Math.max(20, Math.min(H - 20, owner.y + Math.sin(angle) * distance * 0.9)));
       // A label is about 110 wide and 22 tall in these coordinates; keep that much clear of every other
       const clash = taken.some((p) => Math.abs(p.x - x) < 112 && Math.abs(p.y - y) < 24);
       if (!clash) break;
@@ -99,8 +107,8 @@ function cloud(sources: { key: string; name: string; href?: string }[], tags: { 
     const angle = rand() * Math.PI * 2;
     const distance = 40 + rand() * 230;
     return {
-      x: Math.max(6, Math.min(W - 6, owner.x + Math.cos(angle) * distance)),
-      y: Math.max(6, Math.min(H - 6, owner.y + Math.sin(angle) * distance * 0.9)),
+      x: round(Math.max(6, Math.min(W - 6, owner.x + Math.cos(angle) * distance))),
+      y: round(Math.max(6, Math.min(H - 6, owner.y + Math.sin(angle) * distance * 0.9))),
       r: rand() < 0.2 ? 2.5 : 1.5,
     };
   });
