@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRightIcon, BroadcastIcon, CircleNotchIcon, PlusIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon, ArrowUpRightIcon, BroadcastIcon, CircleNotchIcon, PlusIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { startTransition, useActionState, useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -11,7 +11,7 @@ import { toast, withToast } from "@/components/ui/toast";
 import { BOT_STATUS_LABEL } from "@/lib/constants";
 import { formatDateTime } from "@/lib/format";
 import type { BotAccount, Channel, ChannelInput } from "@/types/admin";
-import { crawlChannel, saveChannel, setChannelActive, type ActionState } from "../../actions";
+import { crawlAllChannels, crawlChannel, saveChannel, setChannelActive, type ActionState } from "../../actions";
 import { Field, inputClass, SelectBox } from "../fields";
 import { BotStatusBadge, Pill } from "../marks";
 import { ChannelCsv } from "./channel-csv";
@@ -34,6 +34,20 @@ export function ChannelManager({
   const [editing, setEditing] = useState<string | null>(null);
   const close = () => setEditing(null);
 
+  // "Crawl all" queues every tracked channel with an active bot; the crawler then reads them one after another
+  const [asking, startAsking] = useTransition();
+  const [allError, setAllError] = useState<string>();
+  const ready = channels.filter((c) => c.active && c.bot && !c.crawlState);
+  const crawlAll = () =>
+    startAsking(async () => {
+      const waiting = ready.map((c) => ({ id: c.id, name: c.name, previous: c.lastCrawl?.finishedAt ?? null }));
+      const result = await crawlAllChannels();
+      setAllError(result.error);
+      if (result.error) return;
+      waiting.forEach(followCrawl);
+      toast(`Crawling ${result.queued} channel${result.queued === 1 ? "" : "s"}, one after another`);
+    });
+
   return (
     <>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
@@ -41,6 +55,11 @@ export function ChannelManager({
           {channels.filter((c) => c.active).length} tracked · {channels.length} channels
         </p>
         <div className="flex flex-wrap items-center gap-2">
+          {ready.length > 0 && (
+            <Button onClick={crawlAll} disabled={asking}>
+              <ArrowsClockwiseIcon size={16} aria-hidden /> {asking ? "Queueing…" : `Crawl all (${ready.length})`}
+            </Button>
+          )}
           <ChannelCsv count={channels.length} bots={bots.map((b) => b.label)} />
           {editing !== "new" && (
             <Button variant="primary" onClick={() => setEditing("new")}>
@@ -49,6 +68,12 @@ export function ChannelManager({
           )}
         </div>
       </div>
+
+      {allError && (
+        <p role="alert" className="mt-2 text-[13px] text-danger">
+          {allError}
+        </p>
+      )}
 
       {editing === "new" && (
         <div className="border-b border-line py-5">

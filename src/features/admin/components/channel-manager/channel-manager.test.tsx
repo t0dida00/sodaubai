@@ -2,12 +2,13 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useToastStore } from "@/components/ui/toast";
-import { crawlChannel, saveChannel, setChannelActive } from "@/features/admin/actions";
+import { crawlAllChannels, crawlChannel, saveChannel, setChannelActive } from "@/features/admin/actions";
 import { bot, channel } from "@/test/admin-fixtures";
 import { useCrawlWatchStore } from "../../store/crawl-watch-store";
 import { ChannelManager } from "./channel-manager";
 
 vi.mock("@/features/admin/actions", () => ({
+  crawlAllChannels: vi.fn(),
   importChannels: vi.fn(),
   saveChannel: vi.fn(async () => ({ doneAt: 1 })),
   setChannelActive: vi.fn(async () => ({ doneAt: 1 })),
@@ -176,5 +177,43 @@ describe("ChannelManager", () => {
   it("offers no crawl for a paused channel or a channel without a bot", () => {
     render(<ChannelManager channels={[paused, channel({ id: "no-bot", name: "Không bot", bot: null })]} bots={BOTS} defaultInterval={60} />);
     expect(screen.queryByRole("button", { name: "Crawl now" })).not.toBeInTheDocument();
+  });
+
+  it("queues every tracked channel with a bot from one button, and says how many", async () => {
+    const user = userEvent.setup();
+    vi.mocked(crawlAllChannels).mockResolvedValue({ queued: 2, doneAt: 1 });
+    render(
+      <ChannelManager
+        channels={[
+          channel(),
+          channel({ id: "b", name: "Nhóm B" }),
+          channel({ id: "paused", name: "Tạm dừng", active: false }),
+          channel({ id: "nobot", name: "Chưa có bot", bot: null }),
+          channel({ id: "busy", name: "Đang quét", crawlState: "running" }),
+        ]}
+        bots={[]}
+        defaultInterval={60}
+      />,
+    );
+    const button = screen.getByRole("button", { name: /Crawl all/ });
+    expect(button).toHaveTextContent("Crawl all (2)");
+    await user.click(button);
+    expect(crawlAllChannels).toHaveBeenCalled();
+    expect(useToastStore.getState().toasts.at(-1)?.message).toBe("Crawling 2 channels, one after another");
+    // Both queued channels are followed by the shell's progress toasts
+    expect(useCrawlWatchStore.getState().asked.map((c) => c.id)).toEqual(["review-sai-gon", "b"]);
+  });
+
+  it("shows why queueing every channel failed, without a toast", async () => {
+    const user = userEvent.setup();
+    vi.mocked(crawlAllChannels).mockResolvedValue({ error: "Crawling is switched off in the settings" });
+    render(<ChannelManager channels={[channel()]} bots={[]} defaultInterval={60} />);
+    await user.click(screen.getByRole("button", { name: /Crawl all/ }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Crawling is switched off in the settings");
+  });
+
+  it("has no Crawl all button when no channel is ready", () => {
+    render(<ChannelManager channels={[channel({ active: false })]} bots={[]} defaultInterval={60} />);
+    expect(screen.queryByRole("button", { name: /Crawl all/ })).not.toBeInTheDocument();
   });
 });

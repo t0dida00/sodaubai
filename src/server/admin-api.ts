@@ -190,6 +190,8 @@ export const adminApi = {
   /** Queues a crawl of the channel; the backend answers at once and crawls in the background (see Channel.crawlState). */
   crawlChannel: (token: string, id: string) =>
     request<{ queued: boolean }>(`/channels/${encodeURIComponent(id)}/crawl`, { method: "POST", token }),
+  /** Queues every tracked channel with an active bot; `queued` is how many. They are crawled one after another. */
+  crawlAllChannels: (token: string) => request<{ queued: number }>("/channels/crawl", { method: "POST", token }),
 
   listNewsSources: (token: string) => request<NewsSource[]>("/news-sources", { token }),
   createNewsSource: (token: string, input: NewsSourceInput) =>

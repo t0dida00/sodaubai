@@ -247,6 +247,19 @@ export async function crawlChannel(id: string): Promise<ActionState> {
   return change((token) => adminApi.crawlChannel(token, id));
 }
 
+/** Queues every tracked channel with an active bot; `queued` is how many were. They are crawled one after another. */
+export async function crawlAllChannels(): Promise<ActionState & { queued?: number }> {
+  const token = await requireToken();
+  let queued: number;
+  try {
+    ({ queued } = await adminApi.crawlAllChannels(token));
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+  refresh();
+  return { queued, doneAt: Date.now() };
+}
+
 /**
  * How the channels' crawls are going, for the shell's progress toasts (`CrawlWatcher`). It is polled in the
  * background, so it never redirects or refreshes: without a session or on an error there is simply nothing to show.
