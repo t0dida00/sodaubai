@@ -108,6 +108,7 @@ const indexColumn = (offset: number): Column<AdminPostSummary> => ({
   key: "index",
   header: "#",
   className: "w-[48px] whitespace-nowrap tabular-nums text-muted",
+  card: "none",
   cell: (_post, i) => offset + i + 1,
 });
 
@@ -115,6 +116,7 @@ const actionsColumn: Column<AdminPostSummary> = {
   key: "actions",
   header: <span className="sr-only">Actions</span>,
   className: "w-[200px] text-right",
+  card: "actions",
   cell: (post) => (
     <PostStateActions
       id={post.id}
@@ -147,12 +149,17 @@ function RelevanceMark({ relevance }: { relevance: Relevance }) {
 }
 
 /** A field the post gives no information for. */
-const Blank = () => <span className="text-faint">—</span>;
+const Blank = () => (
+  <span data-blank className="text-faint">
+    —
+  </span>
+);
 
 export const relevanceColumn: Column<AdminPostSummary> = {
   key: "relevance",
   header: "Relevance",
   className: "w-[110px] whitespace-nowrap",
+  card: "badge",
   cell: (post) => <RelevanceMark relevance={post.relevance} />,
 };
 
@@ -161,12 +168,14 @@ export const COLUMNS: Column<AdminPostSummary>[] = [
   {
     key: "post",
     header: "Post",
+    card: "title",
     cell: (post) => <PostTitle post={post} />,
   },
   {
     key: "location",
     header: "Location",
     className: "w-[150px]",
+    card: "meta",
     cell: (post) =>
       post.location ? (
         <span className="text-ink">{post.location}</span>
@@ -178,6 +187,7 @@ export const COLUMNS: Column<AdminPostSummary>[] = [
     key: "participants",
     header: "Participants",
     className: "w-[190px]",
+    card: "meta",
     cell: (post) =>
       post.participants.length > 0 ? (
         <span className="text-ink">{post.participants.join(", ")}</span>
@@ -202,6 +212,7 @@ export const COLUMNS: Column<AdminPostSummary>[] = [
     key: "postedAt",
     header: "Posted",
     className: "w-[150px] whitespace-nowrap",
+    card: "meta",
     cell: (post) => (
       <>
         <time dateTime={post.postedAt} className="tabular-nums text-muted">
@@ -259,7 +270,8 @@ export const columnsFor = (state: AdminState) =>
 
 /**
  * Posts numbered ("#"), with their channel, time, source (link to the original), origin and the state changes allowed from where they are.
- * `offset` is the number of posts on the previous pages, so numbering continues across pages.
+ * `offset` is the number of posts on the previous pages, so numbering continues across pages. On phones each post is a
+ * card: title and label, then place · participants · time, the actions, and the rest under "More details".
  */
 export function PostTable({
   posts,
@@ -286,6 +298,7 @@ export function PostTable({
       empty={empty}
       minWidth={minWidth}
       className="mt-1"
+      cards
     />
   );
 }
@@ -296,6 +309,7 @@ export const COMPACT_COLUMNS: Column<AdminPostSummary>[] = [
   {
     key: "post",
     header: "Post",
+    card: "title",
     cell: (post) => (
       <div className="min-w-0">
         <PostTitle post={post} details />

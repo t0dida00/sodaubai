@@ -99,3 +99,17 @@
     display: none;
   }
 }
+
+/*
+ * DataTable as cards (phones): the short facts line ("Quận 7 · Shop A · 20:10"). An empty fact (a cell holding only
+ * an element with data-blank) is left out, and a fact is preceded by "·" only when a fact is shown before it.
+ */
+@media (width < 48rem) {
+  td[data-card="meta"]:has(> [data-blank]:only-child) {
+    display: none;
+  }
+  td[data-card="meta"]:not(:has(> [data-blank]:only-child)) ~ td[data-card="meta"]:not(:has(> [data-blank]:only-child))::before {
+    content: "·";
+    margin-right: 0.375rem;
+  }
+}

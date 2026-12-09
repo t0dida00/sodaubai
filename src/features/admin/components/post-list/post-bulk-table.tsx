@@ -113,6 +113,7 @@ export function BulkPostTable({
       />
     ),
     className: "w-[28px]",
+    card: "lead",
     cell: (post) => (
       <input
         type="checkbox"

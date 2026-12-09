@@ -42,4 +42,31 @@ describe("DataTable", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByText("Chưa có gì")).toBeInTheDocument();
   });
+
+  it("as cards, places each cell on the card and puts the rest under a More details accordion", () => {
+    const cardColumns: Column<Row>[] = [
+      { key: "name", header: "Tên", card: "title", cell: (r) => r.name },
+      { key: "place", header: "Nơi", card: "meta", cell: () => "Quận 7" },
+      { key: "note", header: "Ghi chú", cell: () => "Chi tiết" },
+      { key: "n", header: "#", card: "none", cell: (_r, i) => i + 1 },
+    ];
+    render(<DataTable label="Danh sách" columns={cardColumns} rows={[{ id: 1, name: "An" }]} rowKey={(r) => r.id} minWidth={900} cards />);
+    const table = screen.getByRole("table");
+    // The minimum width only applies from md up, through a variable
+    expect(table.style.getPropertyValue("--table-min-width")).toBe("900px");
+    expect(table.style.minWidth).toBe("");
+    const cells = within(screen.getAllByRole("row")[1]).getAllByRole("cell");
+    expect(cells.slice(0, 4).map((c) => c.dataset.card)).toEqual(["title", "meta", "details", "none"]);
+    // A detail shows its header before the value
+    expect(cells[2]).toHaveAttribute("data-label", "Ghi chú");
+    expect(cells[2].className).toContain("group-has-[details[open]]/card:block");
+    expect(screen.getByText("More details").tagName).toBe("SUMMARY");
+  });
+
+  it("is a plain table without cards", () => {
+    render(<DataTable label="Danh sách" columns={columns} rows={[{ id: 1, name: "An" }]} rowKey={(r) => r.id} minWidth={900} />);
+    expect(screen.getByRole("table").style.minWidth).toBe("900px");
+    expect(screen.queryByText("More details")).not.toBeInTheDocument();
+    expect(within(screen.getAllByRole("row")[1]).getAllByRole("cell")[0]).not.toHaveAttribute("data-card");
+  });
 });
