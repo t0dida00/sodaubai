@@ -1,8 +1,18 @@
 "use client";
 
-import { ArrowsClockwiseIcon, ArrowUpRightIcon, BroadcastIcon, CircleNotchIcon, PlusIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import {
+  ArrowsClockwiseIcon,
+  ArrowUpRightIcon,
+  BroadcastIcon,
+  CircleNotchIcon,
+  PauseIcon,
+  PencilSimpleIcon,
+  PlayIcon,
+  PlusIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
 import { startTransition, useActionState, useState, useTransition, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { GroupLogo } from "@/components/ui/group-logo";
 import { followCrawl } from "../../store/crawl-watch-store";
@@ -246,18 +256,25 @@ function ChannelActions({
   const crawlFailure = c.lastCrawl?.status === "failed" ? c.lastCrawl.message : null;
   return (
     <div className="flex flex-col items-end gap-1.5">
+      {/* Icons only: each one's name is its tooltip and its label for screen readers */}
       <div className="flex items-center justify-end gap-1.5">
         {c.active && c.bot && (
-          <Button size="sm" onClick={crawl} disabled={asking} aria-describedby={`channel-${c.id}`}>
-            Crawl now
-          </Button>
+          <IconButton
+            label="Crawl now"
+            icon={<ArrowsClockwiseIcon size={16} aria-hidden />}
+            onClick={crawl}
+            disabled={asking}
+            aria-describedby={`channel-${c.id}`}
+          />
         )}
-        <Button size="sm" onClick={onEdit} aria-describedby={`channel-${c.id}`}>
-          Edit
-        </Button>
-        <Button size="sm" onClick={toggle} disabled={pending} aria-describedby={`channel-${c.id}`}>
-          {c.active ? "Pause" : "Track again"}
-        </Button>
+        <IconButton label="Edit" icon={<PencilSimpleIcon size={16} aria-hidden />} onClick={onEdit} aria-describedby={`channel-${c.id}`} />
+        <IconButton
+          label={c.active ? "Pause" : "Track again"}
+          icon={c.active ? <PauseIcon size={16} aria-hidden /> : <PlayIcon size={16} aria-hidden />}
+          onClick={toggle}
+          disabled={pending}
+          aria-describedby={`channel-${c.id}`}
+        />
       </div>
       {(error ?? crawlFailure) && (
         <p role="alert" className="max-w-[260px] text-right text-[13px] text-danger">

@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowUpRightIcon, MegaphoneIcon } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, ArrowUpRightIcon, MagnifyingGlassIcon, MegaphoneIcon, XIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Pagination } from "@/components/ui/pagination";
 import { State } from "@/components/ui/state";
@@ -211,17 +211,27 @@ export function RequestListView({ data, status }: { data: PostRequestList; statu
       card: "actions",
       className: "w-[1%] whitespace-nowrap text-right",
       cell: (r) => (
+        /* Icons only: each one's name is its tooltip and its label for screen readers */
         <div className="flex justify-end gap-2">
           {r.status === "open" && (
             // Not built yet: says so instead of doing nothing silently
-            <Button size="sm" aria-describedby={linkId(r)} onClick={() => toast("Check is not available yet")}>
-              Check
-            </Button>
+            <IconButton
+              label="Check"
+              icon={<MagnifyingGlassIcon size={16} aria-hidden />}
+              aria-describedby={linkId(r)}
+              onClick={() => toast("Check is not available yet")}
+            />
           )}
           {NEXT[r.status].map((to) => (
-            <Button key={to} size="sm" variant={to === "dismissed" ? "danger" : "secondary"} disabled={pending} aria-describedby={linkId(r)} onClick={() => decide([r.id], to)}>
-              {POST_REQUEST_ACTION_LABEL[to]}
-            </Button>
+            <IconButton
+              key={to}
+              label={POST_REQUEST_ACTION_LABEL[to]}
+              icon={to === "dismissed" ? <XIcon size={16} aria-hidden /> : <ArrowCounterClockwiseIcon size={16} aria-hidden />}
+              variant={to === "dismissed" ? "danger" : "secondary"}
+              disabled={pending}
+              aria-describedby={linkId(r)}
+              onClick={() => decide([r.id], to)}
+            />
           ))}
         </div>
       ),

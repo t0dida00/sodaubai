@@ -55,7 +55,9 @@ describe("RequestListView", () => {
     expect(within(first).getByRole("link", { name: "an@example.com" })).toHaveAttribute("href", "mailto:an@example.com");
     expect(within(second).getAllByRole("cell")[3]).toHaveTextContent(/^Instagram$/);
     expect(second).toHaveTextContent("Anonymous");
-    expect(within(first).getAllByRole("button").map((b) => b.textContent)).toEqual(["Check", "Dismiss"]);
+    // Icons only: the name comes from the label, which is also the tooltip
+    expect(within(first).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Check", "Dismiss"]);
+    expect(within(first).getByRole("button", { name: "Dismiss" })).toHaveAttribute("title", "Dismiss");
     // An open request says when the system will dismiss it
     expect(first).toHaveTextContent("Auto-dismissed at 09:00 · 10/12/2026");
     expect(screen.getByText(/dismissed automatically 24 hours after it was sent/)).toBeInTheDocument();

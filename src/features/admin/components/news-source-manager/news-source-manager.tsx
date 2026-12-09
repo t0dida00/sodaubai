@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowUpRightIcon, NewspaperIcon, PlusIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { ArrowUpRightIcon, NewspaperIcon, PauseIcon, PencilSimpleIcon, PlayIcon, PlusIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { startTransition, useActionState, useState, useTransition, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { toast, withToast } from "@/components/ui/toast";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { State } from "@/components/ui/state";
@@ -127,13 +127,16 @@ function SourceActions({ source: s, editing, onEdit }: { source: NewsSource; edi
   if (editing) return <span className="text-[13px] text-muted">Editing</span>;
   return (
     <div className="flex flex-col items-end gap-1.5">
+      {/* Icons only: each one's name is its tooltip and its label for screen readers */}
       <div className="flex justify-end gap-1.5">
-        <Button size="sm" onClick={onEdit} aria-describedby={`news-source-${s.id}`}>
-          Edit
-        </Button>
-        <Button size="sm" onClick={toggle} disabled={pending} aria-describedby={`news-source-${s.id}`}>
-          {s.active ? "Pause" : "Use again"}
-        </Button>
+        <IconButton label="Edit" icon={<PencilSimpleIcon size={16} aria-hidden />} onClick={onEdit} aria-describedby={`news-source-${s.id}`} />
+        <IconButton
+          label={s.active ? "Pause" : "Use again"}
+          icon={s.active ? <PauseIcon size={16} aria-hidden /> : <PlayIcon size={16} aria-hidden />}
+          onClick={toggle}
+          disabled={pending}
+          aria-describedby={`news-source-${s.id}`}
+        />
       </div>
       {error && (
         <p role="alert" className="max-w-[240px] text-right text-[13px] text-danger">

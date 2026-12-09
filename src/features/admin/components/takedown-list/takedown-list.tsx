@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowUpRightIcon, HandPalmIcon } from "@phosphor-icons/react";
+import { ArrowUpRightIcon, GavelIcon, HandPalmIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { State } from "@/components/ui/state";
 import { toast } from "@/components/ui/toast";
@@ -218,16 +218,15 @@ function columns(
       header: <span className="sr-only">Actions</span>,
       className: "w-[110px] text-right",
       card: "actions",
+      // Icon only: its name is its tooltip and its label for screen readers
       cell: (r) =>
         open !== r.id && (
-          <Button
-            size="sm"
-            variant="secondary"
+          <IconButton
+            label={r.status === "open" ? "Handle" : "Edit"}
+            icon={r.status === "open" ? <GavelIcon size={16} aria-hidden /> : <PencilSimpleIcon size={16} aria-hidden />}
             aria-describedby={titleId(r)}
             onClick={() => setOpen(r.id)}
-          >
-            {r.status === "open" ? "Handle" : "Edit"}
-          </Button>
+          />
         ),
     },
   ];

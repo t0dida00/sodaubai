@@ -1,8 +1,8 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 export type ButtonVariant = "primary" | "secondary" | "danger";
-/** `sm` is for actions inside table rows. */
-export type ButtonSize = "md" | "sm";
+/** `sm` is for actions inside table rows; `icon` is a square icon-only button (see IconButton). */
+export type ButtonSize = "md" | "sm" | "icon";
 
 const BASE =
   "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition " +
@@ -11,6 +11,7 @@ const BASE =
 const SIZES: Record<ButtonSize, string> = {
   md: "h-9 px-4 text-sm",
   sm: "h-8 px-3 text-[13px]",
+  icon: "size-8",
 };
 
 const VARIANTS: Record<ButtonVariant, string> = {
@@ -36,4 +37,27 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }) {
   return <button type={type} className={buttonClass(variant, className, size)} {...props} />;
+}
+
+/**
+ * A square button showing only an icon. `label` names it for screen readers and shows as the browser's tooltip on
+ * hover, so a row of actions stays short without losing what each one does.
+ */
+export function IconButton({
+  label,
+  icon,
+  variant = "secondary",
+  className = "",
+  ...props
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label" | "title"> & {
+  label: string;
+  icon: ReactNode;
+  variant?: ButtonVariant;
+  className?: string;
+}) {
+  return (
+    <Button {...props} variant={variant} size="icon" className={className} aria-label={label} title={label}>
+      {icon}
+    </Button>
+  );
 }

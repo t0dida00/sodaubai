@@ -1,8 +1,8 @@
 "use client";
 
-import { PlusIcon, UserGearIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { PauseIcon, PencilSimpleIcon, PlayIcon, PlusIcon, SignInIcon, UserGearIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { startTransition, useActionState, useState, useTransition, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { toast, withToast } from "@/components/ui/toast";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { State } from "@/components/ui/state";
@@ -189,21 +189,23 @@ function BotActions({ bot: b, editing, onEdit }: { bot: BotAccount; editing: boo
           </div>
         </div>
       ) : (
+        /* Icons only: each one's name is its tooltip and its label for screen readers */
         <div className="flex justify-end gap-1.5">
-          <Button size="sm" onClick={login} disabled={pending} aria-describedby={`bot-${b.id}`}>
-            Log in
-          </Button>
-          <Button size="sm" onClick={onEdit} aria-describedby={`bot-${b.id}`}>
-            Edit
-          </Button>
-          <Button
-            size="sm"
+          <IconButton
+            label="Log in"
+            icon={<SignInIcon size={16} aria-hidden />}
+            onClick={login}
+            disabled={pending}
+            aria-describedby={`bot-${b.id}`}
+          />
+          <IconButton label="Edit" icon={<PencilSimpleIcon size={16} aria-hidden />} onClick={onEdit} aria-describedby={`bot-${b.id}`} />
+          <IconButton
+            label={next === "active" ? "Activate" : "Pause"}
+            icon={next === "active" ? <PlayIcon size={16} aria-hidden /> : <PauseIcon size={16} aria-hidden />}
             onClick={needsPerson(b) ? () => setConfirming(true) : run}
             disabled={pending}
             aria-describedby={`bot-${b.id}`}
-          >
-            {next === "active" ? "Activate" : "Pause"}
-          </Button>
+          />
         </div>
       )}
       {error && (
