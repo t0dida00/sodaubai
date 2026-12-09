@@ -18,6 +18,10 @@ npx tsc --noEmit # type check
 
 After every change: run the related tests + `tsc` + `lint` + `build`.
 
+## Deployment
+
+`Dockerfile` builds the production image from `output: "standalone"` (`next.config.ts`); `.github/workflows/image.yml` pushes it to `ghcr.io/t0dida00/sodaubai` on every push to `main`. The image is built **without a backend** (empty site; pages render from the backend on first visit): `BACKEND_URL` and `INTERNAL_TOKEN` are read at run time, while `NEXT_PUBLIC_SITE_URL` / `NEXT_PUBLIC_CONTACT_EMAIL` are baked in from the repository variables `SITE_URL` / `CONTACT_EMAIL`. The server setup (compose, Caddy, backups) lives in `../dramadar-backend/deploy/`.
+
 ## Stack
 
 - **Next.js 16.5** (App Router, Turbopack) — `cacheComponents` and `partialPrefetching` enabled in `next.config.ts`. The API differs a lot from older versions: read the docs in `node_modules/next/dist/docs/` before writing Next code.
