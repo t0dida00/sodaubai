@@ -1,3 +1,4 @@
+import { SourceImage } from "@/components/ui/source-media";
 import type { TrackedGroup } from "@/types/post";
 
 /** Initials from the last two words of the name ("Cư dân Thủ Đức" → "TĐ"), used when the group has no logo. */
@@ -10,17 +11,26 @@ export function initials(name: string) {
 }
 
 interface GroupLogoProps {
-  group: Pick<TrackedGroup, "name" | "logo">;
+  group: Pick<TrackedGroup, "name" | "logo" | "fallbackLogo">;
   size?: number;
   className?: string;
 }
 
-/** Round group avatar; without an image, draws initials on the main text color background. */
+/**
+ * Round group avatar: the platform's own picture, our stored copy when its address stops working (as for a post's
+ * media); without an image, initials on the main text color background.
+ */
 export function GroupLogo({ group, size = 56, className = "" }: GroupLogoProps) {
-  if (group.logo) {
+  if (group.logo || group.fallbackLogo) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- small fixed-size logo
-      <img src={group.logo} alt="" width={size} height={size} className={`shrink-0 rounded-full ${className}`} />
+      <SourceImage
+        // Without the platform's address, our copy is the only one there is
+        src={group.logo ?? group.fallbackLogo}
+        fallbackSrc={group.fallbackLogo}
+        width={size}
+        height={size}
+        className={`shrink-0 rounded-full object-cover ${className}`}
+      />
     );
   }
   return (

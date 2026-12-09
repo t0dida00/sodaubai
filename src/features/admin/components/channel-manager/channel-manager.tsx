@@ -4,6 +4,7 @@ import { ArrowUpRightIcon, BroadcastIcon, CircleNotchIcon, PlusIcon, WarningCirc
 import { startTransition, useActionState, useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
+import { GroupLogo } from "@/components/ui/group-logo";
 import { followCrawl } from "../../store/crawl-watch-store";
 import { State } from "@/components/ui/state";
 import { toast, withToast } from "@/components/ui/toast";
@@ -102,24 +103,28 @@ function columns(editing: string | null, setEditing: (id: string) => void): Colu
     {
       key: "name",
       header: "Channel",
-      // A channel without a link shows its name as plain text
-      cell: (c) =>
-        c.url ? (
-          <a
-            id={`channel-${c.id}`}
-            href={c.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded font-semibold text-ink underline-offset-[3px] hover:text-brand-dark hover:underline focus-visible:outline-2 focus-visible:outline-brand"
-          >
-            {c.name}
-            <ArrowUpRightIcon size={12} weight="bold" aria-hidden className="text-faint" />
-          </a>
-        ) : (
-          <span id={`channel-${c.id}`} className="font-semibold text-ink">
-            {c.name}
-          </span>
-        ),
+      // The avatar of the group, page or profile (its initials while the crawler has none); a channel without a link shows its name as plain text
+      cell: (c) => (
+        <span className="flex min-w-0 items-center gap-2">
+          <GroupLogo group={c} size={28} />
+          {c.url ? (
+            <a
+              id={`channel-${c.id}`}
+              href={c.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-w-0 items-center gap-1 rounded font-semibold text-ink underline-offset-[3px] hover:text-brand-dark hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              {c.name}
+              <ArrowUpRightIcon size={12} weight="bold" aria-hidden className="shrink-0 text-faint" />
+            </a>
+          ) : (
+            <span id={`channel-${c.id}`} className="min-w-0 font-semibold text-ink">
+              {c.name}
+            </span>
+          )}
+        </span>
+      ),
     },
     {
       key: "bot",

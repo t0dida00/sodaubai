@@ -79,7 +79,7 @@ const HOT_TAGS = 10;
 
 /**
  * The tags of the published posts, the most used first (ties in the topic list's order), as "#tag" chips opening the
- * search on that topic. Nothing while there are none.
+ * search on that topic. The number of posts only orders them; it is not shown. Nothing while there are none.
  */
 function HotTags({ topics }: { topics: TopicCount[] }) {
   if (topics.length === 0) return null;
@@ -97,7 +97,6 @@ function HotTags({ topics }: { topics: TopicCount[] }) {
               className="inline-flex h-8 items-center rounded-full bg-surface px-3 text-[13px] text-ink transition hover:bg-blip hover:text-brand-dark"
             >
               #{CATEGORY_LABEL[t.value]}
-              <span className="ml-1.5 tabular-nums text-muted">{t.count}</span>
             </Link>
           </li>
         ))}

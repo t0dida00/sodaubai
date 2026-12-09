@@ -48,14 +48,12 @@ it("trang chủ: logo, ô tìm lớn, Đang hot, tag nổi bật và thời đi�
   const click = fetchMock.mock.calls.find(([url]) => url === "/api/keyword-click");
   expect(click && JSON.parse((click[1] as RequestInit).body as string)).toEqual({ keyword: hot[0] });
 
-  // Hot tags: the most used first, with their number of posts, opening the search on that topic
+  // Hot tags: the most used first (the count orders them but is not shown), opening the search on that topic
   const tags = screen.getByRole("heading", { name: "Tag nổi bật" }).parentElement!;
   const links = within(tags).getAllByRole("link");
   expect(links.length).toBeLessThanOrEqual(10);
-  const counts = links.map((a) => Number(a.textContent!.match(/(\d+)$/)![1]));
-  expect(counts).toEqual([...counts].sort((a, b) => b - a));
-  expect(links[0].textContent).toMatch(/^#/);
-  expect(within(tags).getByRole("link", { name: /^#Lừa đảo/ })).toHaveAttribute("href", "/search?category=lua-dao&range=all");
+  expect(links.every((a) => /^#\S/.test(a.textContent!) && !/\d/.test(a.textContent!))).toBe(true);
+  expect(within(tags).getByRole("link", { name: "#Lừa đảo" })).toHaveAttribute("href", "/search?category=lua-dao&range=all");
 
   await user.type(screen.getByRole("textbox", { name: "Từ khóa tìm kiếm" }), "homestay{Enter}");
   expect(screen.getByRole("button", { name: "Tìm" })).toBeInTheDocument();
@@ -84,7 +82,7 @@ it("shows the tags that have posts, the most used first, and the keywords the po
   });
   renderWithClient(<HomeHero />);
   const tags = (await screen.findByRole("heading", { name: "Tag nổi bật" })).parentElement!;
-  expect(within(tags).getAllByRole("link").map((a) => a.textContent)).toEqual(["#Giao thông3", "#Lừa đảo1"]);
+  expect(within(tags).getAllByRole("link").map((a) => a.textContent)).toEqual(["#Giao thông", "#Lừa đảo"]);
   const keywords = screen.getByRole("heading", { name: "Đang hot" }).parentElement!;
   expect(within(keywords).getAllByRole("link").map((a) => a.textContent)).toEqual(["Spa"]);
 });

@@ -88,6 +88,8 @@ export interface TrackedGroup {
   url: string;
   /** Avatar path; `null` → UI draws initials. */
   logo: string | null;
+  /** Our own copy of the avatar, used when `logo`'s address stops working; absent until the copy exists. */
+  fallbackLogo?: string;
   members: number;
   /** Number of posts stored from this group. */
   postCount: number;

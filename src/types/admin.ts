@@ -203,6 +203,8 @@ export interface Channel {
   /** The channel's page; "" when it has none (the link is optional). */
   url: string;
   logo: string | null;
+  /** Our own copy of the avatar, used when `logo`'s address stops working. */
+  fallbackLogo?: string;
   members: number;
   active: boolean;
   crawlIntervalMinutes: number;
