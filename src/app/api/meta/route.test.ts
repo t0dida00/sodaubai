@@ -29,7 +29,6 @@ it("GET /api/meta trả về thời điểm cập nhật và danh sách group đ
     { value: "lua-dao", count: 8 },
   ]);
   expect(body.topics.every((t) => t.count > 0)).toBe(true);
-  // Keywords come from the posts: the places and subjects the most posts are about, at most 5
-  expect(body.keywords).toHaveLength(5);
-  expect(body.keywords).toContain("Quận 7, TP.HCM");
+  // "Đang hot": the first kind of the posts' subjects, the most posts first, at most 5
+  expect(body.keywords).toEqual(["Shop điện thoại", "Shop online", "Nhà hàng", "Trung tâm ngoại ngữ", "Ứng dụng giao hàng"]);
 });

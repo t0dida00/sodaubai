@@ -8,9 +8,10 @@ import { LOGIN_PATH, getSessionToken } from "@/server/admin-session";
  * GET /admin/news-sources/export — the news sites as a CSV file (the import's columns), for a
  * logged-in editor; without a session, the login page. The file opens in Excel with its Vietnamese intact (BOM).
  */
-export async function GET(req: Request) {
+export async function GET() {
   const token = await getSessionToken();
-  const login = () => NextResponse.redirect(new URL(LOGIN_PATH, req.url));
+  // A relative address: behind the proxy, req.url names the container (0.0.0.0:3000), not the site
+  const login = () => new Response(null, { status: 307, headers: { location: LOGIN_PATH } });
   if (!token) return login();
   try {
     const csv = newsSourcesToCsv(await adminApi.listNewsSources(token));

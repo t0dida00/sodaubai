@@ -112,24 +112,25 @@ function topicCounts(posts: Post[]): TopicCount[] {
   })).filter((t) => t.count > 0);
 }
 
+/** The keyword a post gives the home page's "Đang hot": the first of its subject's kinds ("Shop, Spa" → "Shop"). */
+export function hotKeyword(post: Post): string {
+  return (post.subject?.kind ?? "").split(",")[0].trim();
+}
+
 /**
- * Keywords suggested on the home page: the subjects and places the most posts are about. Ranked by the number of posts
- * (a post counts once per keyword), then by the newest post, then subjects before places, then by text (byte order).
+ * Keywords suggested on the home page ("Đang hot"): the first kind of each post's subject (hotKeyword). Ranked by the
+ * number of posts, then by the newest post, then by text (byte order).
  */
 function keywords(posts: Post[]): string[] {
-  const found = new Map<string, { text: string; posts: number; latest: number; kind: number }>();
+  const found = new Map<string, { text: string; posts: number; latest: number }>();
   for (const p of posts) {
-    const own = new Map<string, number>();
-    if (p.location) own.set(p.location, 1);
-    if (p.subject?.name) own.set(p.subject.name, 0);
-    const at = new Date(p.postedAt).getTime();
-    for (const [text, kind] of own) {
-      const k = found.get(text) ?? { text, posts: 0, latest: 0, kind };
-      found.set(text, { text, posts: k.posts + 1, latest: Math.max(k.latest, at), kind: Math.min(k.kind, kind) });
-    }
+    const text = hotKeyword(p);
+    if (!text) continue;
+    const k = found.get(text) ?? { text, posts: 0, latest: 0 };
+    found.set(text, { text, posts: k.posts + 1, latest: Math.max(k.latest, new Date(p.postedAt).getTime()) });
   }
   return [...found.values()]
-    .sort((a, b) => b.posts - a.posts || b.latest - a.latest || a.kind - b.kind || (a.text < b.text ? -1 : 1))
+    .sort((a, b) => b.posts - a.posts || b.latest - a.latest || (a.text < b.text ? -1 : 1))
     .slice(0, HOME_KEYWORDS)
     .map((k) => k.text);
 }

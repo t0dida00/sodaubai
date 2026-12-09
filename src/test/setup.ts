@@ -16,3 +16,6 @@ afterEach(() => {
   useCrawlWatchStore.setState(useCrawlWatchStore.getInitialState(), true);
   useToastStore.setState(useToastStore.getInitialState(), true);
 });
+
+// connection() marks a route as answered per request; outside a Next.js request (tests) it has nothing to wait for
+vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), connection: async () => {} }));

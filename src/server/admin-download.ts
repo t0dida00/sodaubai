@@ -12,7 +12,8 @@ const PASSED_HEADERS = ["content-type", "content-disposition"];
  */
 export async function passDownload(req: Request, fetchFile: (token: string) => Promise<Response>): Promise<Response> {
   const token = await getSessionToken();
-  const login = () => NextResponse.redirect(new URL(LOGIN_PATH, req.url));
+  // A relative address: behind the proxy, req.url names the container (0.0.0.0:3000), not the site
+  const login = () => new Response(null, { status: 307, headers: { location: LOGIN_PATH } });
   if (!token) return login();
   try {
     const file = await fetchFile(token);

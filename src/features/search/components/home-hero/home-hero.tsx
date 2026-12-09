@@ -7,7 +7,8 @@ import { formatDate, formatTime } from "@/lib/format";
 import { searchHref } from "@/lib/search-params";
 import { Brand } from "@/components/layout/brand";
 import { SearchBox } from "@/features/search/components/search-box";
-import { TopicList } from "@/features/search/components/topic-list";
+import { CATEGORY_LABEL } from "@/lib/constants";
+import type { TopicCount } from "@/types/post";
 import { TrackedGroups } from "@/features/search/components/tracked-groups";
 
 export function HomeHero() {
@@ -28,11 +29,11 @@ export function HomeHero() {
         Biết một vụ việc chưa có ở đây? <SuggestButton />
       </p>
 
-      {/* Keywords and topics come from the published posts: neither shows while there are no posts */}
+      {/* Keywords and tags come from the published posts: neither shows while there are no posts */}
       {data && data.keywords.length > 0 && (
         <section aria-labelledby="keywords" className="mt-7 w-full">
           <h2 id="keywords" className="text-sm font-medium text-ink">
-            Đang được nhắc đến
+            Đang hot
           </h2>
           <ul className="mt-2 flex flex-wrap justify-start gap-2">
             {data.keywords.map((t) => (
@@ -50,12 +51,12 @@ export function HomeHero() {
         </section>
       )}
 
-      {data && <TopicList topics={data.topics} />}
+      {data && <HotTags topics={data.topics} />}
 
       {/* No published post yet (topics come from the published posts): say so instead of showing empty blocks */}
       {data && data.topics.length === 0 && (
         <p role="status" className="mt-7 w-full text-sm text-muted">
-          Chưa có bài viết nào được đăng. Từ khóa và chủ đề sẽ hiện ở đây khi có bài.
+          Chưa có bài viết nào được đăng. Từ khóa và tag sẽ hiện ở đây khi có bài.
         </p>
       )}
 
@@ -70,6 +71,38 @@ export function HomeHero() {
         </>
       )}
     </main>
+  );
+}
+
+/** Most tags shown under "Đang hot". */
+const HOT_TAGS = 10;
+
+/**
+ * The tags of the published posts, the most used first (ties in the topic list's order), as "#tag" chips opening the
+ * search on that topic. Nothing while there are none.
+ */
+function HotTags({ topics }: { topics: TopicCount[] }) {
+  if (topics.length === 0) return null;
+  const hot = [...topics].sort((a, b) => b.count - a.count).slice(0, HOT_TAGS);
+  return (
+    <section aria-labelledby="hot-tags" className="mt-6 w-full">
+      <h2 id="hot-tags" className="text-sm font-medium text-ink">
+        Tag nổi bật
+      </h2>
+      <ul className="mt-2 flex flex-wrap justify-start gap-2">
+        {hot.map((t) => (
+          <li key={t.value}>
+            <Link
+              href={searchHref({ category: t.value, range: "all" })}
+              className="inline-flex h-8 items-center rounded-full bg-surface px-3 text-[13px] text-ink transition hover:bg-blip hover:text-brand-dark"
+            >
+              #{CATEGORY_LABEL[t.value]}
+              <span className="ml-1.5 tabular-nums text-muted">{t.count}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -49,10 +49,10 @@ describe("GET /admin/monitor/export", () => {
     expect((await GET(new Request("http://app/admin/monitor/export?log=editors"))).status).toBe(404);
     fetchMock.mockResolvedValue(Response.json({ error: "Not logged in" }, { status: 401 }));
     const expired = await GET(new Request("http://app/admin/monitor/export?log=crawl"));
-    expect(expired.headers.get("location")).toBe("http://app/admin/login");
+    expect(expired.headers.get("location")).toBe("/admin/login");
     cookie.value = undefined;
     const none = await GET(new Request("http://app/admin/monitor/export?log=crawl"));
-    expect(none.headers.get("location")).toBe("http://app/admin/login");
+    expect(none.headers.get("location")).toBe("/admin/login");
   });
 
   it("passes a refused filter on with its message", async () => {

@@ -18,7 +18,7 @@ describe("GET /admin/channels/export", () => {
   });
 
   it("downloads the channels as a CSV file", async () => {
-    const res = await GET(new Request("http://localhost/admin/channels/export"));
+    const res = await GET();
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/csv; charset=utf-8");
     expect(res.headers.get("content-disposition")).toMatch(/^attachment; filename="Channels_Export_\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.csv"$/);
@@ -31,12 +31,12 @@ describe("GET /admin/channels/export", () => {
 
   it("sends a visitor without a session, or with an expired one, to the login page", async () => {
     session.token = null;
-    let res = await GET(new Request("http://localhost/admin/channels/export"));
+    let res = await GET();
     expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("http://localhost/admin/login");
+    expect(res.headers.get("location")).toBe("/admin/login");
     session.token = "old";
     vi.mocked(adminApi.listChannels).mockRejectedValueOnce(new AdminApiError(401, "Session expired"));
-    res = await GET(new Request("http://localhost/admin/channels/export"));
-    expect(res.headers.get("location")).toBe("http://localhost/admin/login");
+    res = await GET();
+    expect(res.headers.get("location")).toBe("/admin/login");
   });
 });

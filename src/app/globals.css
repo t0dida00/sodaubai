@@ -40,18 +40,6 @@
   --color-warn-soft: #fffaeb;
 }
 
-/* Topic chips fade in when "Tất cả chủ đề" is clicked (components/topic-list.tsx) */
-.topic-enter {
-  animation: topic-in 260ms ease-out both;
-}
-
-@keyframes topic-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.96);
-  }
-}
-
 /* Horizontal scrolling group strip: two copies of the list back to back, shifting by exactly half loops seamlessly */
 .marquee {
   overflow: hidden;
@@ -82,7 +70,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .topic-enter,
   .toast-in {
     animation: none;
   }
