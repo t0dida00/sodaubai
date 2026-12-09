@@ -17,12 +17,14 @@ export const metadata: Metadata = {
 
 export default function SearchPage() {
   return (
-    // Filters are read from the URL in the browser, so wrap in Suspense to keep the page prerenderable
-    <Suspense fallback={<TopBar actions={<SuggestButton />} />}>
-      <SearchSync />
-      <TopBar search={<SearchBoxForQuery />} actions={<SuggestButton />} />
-      <FilterBar />
-      <ResultsList />
-    </Suspense>
+    <div className="flex-1">
+      {/* Filters are read from the URL in the browser, so wrap in Suspense to keep the page prerenderable */}
+      <Suspense fallback={<TopBar actions={<SuggestButton />} />}>
+        <SearchSync />
+        <TopBar search={<SearchBoxForQuery />} actions={<SuggestButton />} />
+        <FilterBar />
+        <ResultsList />
+      </Suspense>
+    </div>
   );
 }

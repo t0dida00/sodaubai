@@ -7,7 +7,7 @@ import { TAKEDOWN_RELATION_LABEL } from "@/lib/constants";
 
 // 16px text: Safari on iPhone zooms in on a smaller field when it gets the focus
 const fieldClass =
-  "mt-1 w-full rounded-lg border border-line-strong bg-white px-3 text-base text-ink outline-none transition placeholder:text-faint focus:border-brand focus:ring-2 focus:ring-brand/15";
+  "mt-1 w-full rounded-lg border border-line-strong bg-page px-3 text-base text-ink outline-none transition placeholder:text-faint focus:border-brand focus:ring-2 focus:ring-brand/15";
 
 /**
  * Request to take a post down, for someone the post names (or their representative). Sent to /api/takedown; the

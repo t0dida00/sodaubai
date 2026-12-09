@@ -48,7 +48,7 @@ export function SearchBox({ size = "compact", base, autoFocus, live = false }: S
         e.preventDefault();
         submit(draft);
       }}
-      className={`group relative flex w-full items-center rounded-full border border-line-strong bg-white transition focus-within:border-brand focus-within:shadow-[0_0_0_4px_rgb(21_128_61/0.12)] hover:border-ink/60 ${
+      className={`group relative flex w-full min-w-0 items-center rounded-full border border-line-strong bg-page transition focus-within:border-brand focus-within:shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-brand)_18%,transparent)] hover:border-ink/60 ${
         hero ? "h-14 shadow-[0_6px_24px_-12px_rgb(23_32_27/0.25)]" : "h-11"
       }`}
     >
@@ -88,12 +88,13 @@ export function SearchBox({ size = "compact", base, autoFocus, live = false }: S
           <XIcon size={16} weight="bold" />
         </button>
       )}
+      {/* With nothing typed, submitting opens the unfiltered results, so the button says so */}
       {hero && (
         <button
           type="submit"
-          className="ml-1 mr-1.5 h-11 shrink-0 rounded-full bg-brand px-6 text-[15px] font-semibold text-white transition hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="ml-1 mr-1.5 h-11 shrink-0 rounded-full bg-brand px-4 text-[15px] sm:px-6 font-semibold whitespace-nowrap text-white transition hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
-          Tìm
+          {draft.trim() ? "Tìm" : "Xem tất cả"}
         </button>
       )}
     </form>

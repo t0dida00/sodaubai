@@ -53,7 +53,7 @@ export function Pagination({ href, page, count, from, to, lang = "vi" }: Paginat
   const t = LABELS[lang];
   const box =
     "inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-full px-2.5 text-[13px] font-medium tabular-nums";
-  const link = `${box} border border-line-strong bg-white text-ink hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`;
+  const link = `${box} border border-line-strong bg-page text-ink hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`;
 
   return (
     <nav aria-label={t.nav} className="mt-8 flex flex-wrap items-center gap-1.5 border-t border-line pt-4">

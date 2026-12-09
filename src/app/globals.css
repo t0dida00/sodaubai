@@ -19,25 +19,112 @@
   /* Serif for the post title and lead paragraph on the detail page: reads like a newspaper */
   --font-serif: var(--font-serif-vn), Georgia, serif;
   /* White background, neutral charcoal text; the notebook logo.s green is used only as an accent */
-  --color-page: #ffffff;
-  --color-surface: #f2f2f2;
+  --color-page: var(--page, #ffffff);
+  --color-surface: var(--surface, #f2f2f2);
   /* Thin divider line between items */
-  --color-line: #e6e6e6;
-  /* Border for clickable elements — dark enough to stand out on white */
-  --color-line-strong: #8c8c8c;
+  --color-line: var(--line, #e6e6e6);
+  /*
+   * Border for clickable elements — dark enough to stand out on white. Read through a variable so the landing
+   * palette can warm it up: a cold grey outline reads as foreign on beige. See the `.landing` rule below.
+   */
+  --color-line-strong: var(--line-strong, #8c8c8c);
   --color-ink: #222222;
   --color-muted: #5c5c5c;
   /* Input placeholder text: ~4.7:1 contrast on white */
   --color-faint: #737373;
-  --color-brand: #15803d;
-  --color-brand-dark: #166534;
+  /*
+   * The brand colours read through a variable so the landing pages can re-point them to the warm palette for the
+   * controls they share with the rest of the site (search box, suggest button). See the `.landing` rule below.
+   */
+  --color-brand: var(--brand, #15803d);
+  --color-brand-dark: var(--brand-dark, #166534);
   /* Highlight background for matched keywords */
-  --color-blip: #dcfce7;
+  --color-blip: var(--blip, #dcfce7);
   /* Admin status colors: destructive actions and errors, and warnings (unsaved edits, media awaiting blur) */
   --color-danger: #b42318;
   --color-danger-soft: #fef3f2;
   --color-warn: #b54708;
   --color-warn-soft: #fffaeb;
+
+  /*
+   * Landing pages only (home, /gioi-thieu, /huong-dan, /chu-de, /faq): a warm beige canvas carrying cream cards,
+   * brown-black text and warm accents. The rest of the site (search, post, admin) keeps the flat newspaper look on
+   * --color-page and is untouched by these.
+   */
+  --color-canvas: #f6e8cd;
+  --color-card: #fcf8f0;
+  /* Deeper beige, for a card inside a card and for chips on a cream background */
+  --color-sand: #f1dbb7;
+  /* Brown-black: the landing pages' text and their dark panels */
+  --color-bark: #2e2723;
+  --color-bark-soft: #6b5d52;
+  /* Hairline on beige, warmer than --color-line */
+  --color-line-warm: #e2d2b4;
+  /* Tinted cards, one per kind */
+  --color-tint-rose: #ffe7df;
+  --color-tint-amber: #ffeec4;
+  --color-tint-mint: #d8f0fb;
+  --color-tint-lilac: #f2e4f4;
+  /*
+   * Warm accents: orange leads, yellow and blue support, plum for the second voice. The plum is darkened from the
+   * reference palette's #ba72c3 so text in it clears 4.5:1 on the cream card.
+   */
+  /* The bright orange of the reference palette: for a filled button or a headline, never for small text */
+  --color-flame: #fb6f3f;
+  /* Darkened to 4.5:1 on the cream card, for links, chips and any orange word at body size */
+  --color-flame-ink: #b83a08;
+  --color-sun: #ffc234;
+  --color-sky: #30bfff;
+  --color-accent: #8e3a9c;
+}
+
+/*
+ * The landing pages re-point the brand colours at the warm palette, so the shared controls that sit on them
+ * (SearchBox, SuggestButton) follow without a prop. Everything else on the site keeps the green brand.
+ */
+.landing {
+  --brand: var(--color-flame);
+  --brand-dark: #e2541f;
+  --blip: var(--color-sand);
+  /* Shared surfaces follow the warm palette too: a white panel would read as a hole in the beige */
+  --page: var(--color-card);
+  --surface: var(--color-sand);
+  --line: var(--color-line-warm);
+  /* Control outlines (selects, the filter divider) follow the warm hairline instead of the cold grey */
+  --line-strong: #c9ab77;
+}
+
+/*
+ * On a landing-palette page the shared chrome follows the warm colours: the top bar sits on beige rather than
+ * white, and the surfaces behind chips and cards become cream. The pages keep their own markup.
+ */
+.landing .top-bar {
+  background-color: color-mix(in oklab, var(--color-canvas) 92%, transparent);
+  border-color: var(--color-line-warm);
+}
+
+/* The suggest button is the filled primary action here: solid orange, white text, softening on hover */
+.landing .suggest-button {
+  background-color: var(--color-flame);
+  color: #fff;
+  border-radius: 14px;
+}
+.landing .suggest-button:hover {
+  background-color: color-mix(in oklab, var(--color-flame) 85%, transparent);
+  color: #fff;
+}
+
+/*
+ * Hover on the landing pages: a rounded patch of deeper beige slides in behind the thing being pointed at, rather
+ * than the text changing colour. Used by the header links, the brand and the chips.
+ */
+.hover-patch {
+  position: relative;
+  border-radius: 14px;
+  transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.hover-patch:hover {
+  background-color: var(--color-sand);
 }
 
 /* Horizontal scrolling group strip: two copies of the list back to back, shifting by exactly half loops seamlessly */
@@ -69,9 +156,111 @@
   }
 }
 
+/*
+ * Landing hero: the text rises into place and the picture beside it grows out of its centre, once, when the page
+ * opens. `--delay` staggers the lines; `landing-pop` brings the graph's dots in one after another.
+ */
+.landing-rise {
+  animation: landing-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--delay, 0s);
+}
+.landing-grow {
+  animation: landing-grow 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.landing-pop {
+  animation: landing-pop 0.5s ease-out both;
+  animation-delay: var(--delay, 0s);
+}
+/* On an SVG shape, scale from the shape's own centre rather than the canvas origin */
+.landing-pop-shape {
+  animation: landing-pop 0.5s ease-out both;
+  animation-delay: var(--delay, 0s);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes landing-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+@keyframes landing-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+/*
+ * The hero's graph turns slowly on the spot. The labels sit inside it, so each one turns the other way at the same
+ * speed and stays upright; `--spin` is the shared period.
+ */
+.landing-spin {
+  --spin: 90s;
+  animation: landing-spin var(--spin) linear infinite;
+}
+.landing-spin-back {
+  animation: landing-spin var(--spin, 90s) linear infinite reverse;
+}
+@keyframes landing-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/*
+ * A graph line that keeps drawing itself: the dash is as long as the line (set per line from its own length), so
+ * moving the dash offset uncovers it from one end to the other. It then holds, fades, and starts again. Each line
+ * gets its own duration and delay, so the picture never pulses in unison.
+ */
+.landing-draw {
+  stroke-dasharray: var(--len);
+  animation: landing-draw var(--dur, 6s) ease-in-out infinite both;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes landing-draw {
+  /* draw */
+  0% {
+    stroke-dashoffset: var(--len);
+    opacity: 1;
+  }
+  25% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  /* hold */
+  60% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  /* fade out, then wait before drawing again */
+  80%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .toast-in {
+  .toast-in,
+  .landing-rise,
+  .landing-grow,
+  .landing-pop,
+  .landing-pop-shape,
+  .landing-spin,
+  .landing-spin-back,
+  .landing-draw {
     animation: none;
+  }
+  /* Without the animation the dash would leave the line hidden: show it whole */
+  .landing-draw {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
   }
   .marquee {
     overflow-x: auto;

@@ -7,21 +7,23 @@ import { Button } from "@/components/ui/button";
 
 // 16px text: Safari on iPhone zooms in on a smaller field when it gets the focus
 const fieldClass =
-  "mt-1 w-full rounded-lg border border-line-strong bg-white px-3 text-base text-ink outline-none transition placeholder:text-faint focus:border-brand focus:ring-2 focus:ring-brand/15";
+  "mt-1 w-full rounded-lg border border-line-strong bg-page px-3 text-base text-ink outline-none transition placeholder:text-faint focus:border-brand focus:ring-2 focus:ring-brand/15";
 
 /**
  * "Đề xuất vụ việc": opens a dialog where a visitor pastes the link to a post about an incident, with an optional
  * note, name and email. Sent to /api/post-request; the editors see it under "Post requests" in the admin.
  * It is a tinted, rounded button that draws the eye, the same in the top bar and under the home page's search box.
  */
-export function SuggestButton() {
+/** `className` lets a caller make it fill its line where the words would otherwise overflow a narrow screen. */
+export function SuggestButton({ className = "" }: { className?: string } = {}) {
   const [open, setOpen] = useState(false);
   return (
     <>
+      {/* On the landing pages this becomes the filled primary button: see `.landing .suggest-button` in globals.css */}
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-blip px-3.5 align-middle text-sm font-semibold text-brand-dark transition hover:bg-brand hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className={`suggest-button inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-blip px-3.5 align-middle text-sm font-semibold text-brand-dark transition hover:bg-brand hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${className}`}
       >
         <MegaphoneIcon size={16} aria-hidden /> Đề xuất vụ việc
       </button>

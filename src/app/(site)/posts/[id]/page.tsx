@@ -32,13 +32,13 @@ export async function generateMetadata({ params }: PageProps<"/posts/[id]">): Pr
  */
 export default function PostPage({ params }: PageProps<"/posts/[id]">) {
   return (
-    <>
+    <div className="flex-1">
       <TopBar search={<SearchBox />} actions={<SuggestButton />} />
       <main className="mx-auto w-full max-w-[1200px] px-4 pb-10 sm:px-8">
         <Suspense fallback={<PostPageSkeleton />}>
           <PostPageContent params={params} />
         </Suspense>
       </main>
-    </>
+    </div>
   );
 }

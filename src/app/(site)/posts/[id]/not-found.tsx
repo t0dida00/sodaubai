@@ -17,7 +17,7 @@ export default function PostNotFound() {
           action={
             <Link
               href="/"
-              className="mt-3 rounded-full border border-line-strong bg-white px-3.5 py-1.5 text-sm font-medium hover:border-brand hover:text-brand"
+              className="mt-3 rounded-full border border-line-strong bg-page px-3.5 py-1.5 text-sm font-medium hover:border-brand hover:text-brand"
             >
               Về trang tra cứu
             </Link>

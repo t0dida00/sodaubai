@@ -5,7 +5,8 @@ export const SITE = {
   alternateName: "Sodaubai",
   /** Site base URL, used for canonical, Open Graph, sitemap. Set NEXT_PUBLIC_SITE_URL when deploying. */
   url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
-  description: "Tra cứu bài đăng tố cáo, tranh cãi về shop, page và sự việc từ các group mạng xã hội đang theo dõi.",
+  description:
+    "Tra xem một cá nhân, shop, page hay tổ chức đã từng có drama được kể lại công khai trên mạng xã hội hay chưa.",
   /** Contact address shown on the legal pages (env NEXT_PUBLIC_CONTACT_EMAIL); "" while not set, which the pages say. */
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() ?? "",
   legalUpdatedAt: "09/12/2026",

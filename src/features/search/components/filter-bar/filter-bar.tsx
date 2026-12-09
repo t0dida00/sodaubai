@@ -29,7 +29,8 @@ export function FilterBar() {
   }, [query.category]);
 
   return (
-    <div className="border-b border-line bg-white">
+    // Sits directly under the top bar and continues it: the same canvas, not the lighter cream of a panel
+    <div className="border-b border-line bg-canvas">
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-3 px-4 pb-2.5 pt-1 sm:px-8 lg:flex-row lg:items-center lg:gap-6 lg:py-1">
         <div className="min-w-0 flex-1">
           <div

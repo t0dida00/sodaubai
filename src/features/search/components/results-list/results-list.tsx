@@ -46,7 +46,7 @@ export function ResultsList() {
             action={
               <button
                 onClick={() => refetch()}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-white px-3.5 py-1.5 text-sm font-medium hover:bg-surface"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-page px-3.5 py-1.5 text-sm font-medium hover:bg-surface"
               >
                 <ArrowClockwiseIcon size={16} /> Thử lại
               </button>
