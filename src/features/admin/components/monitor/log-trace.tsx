@@ -103,7 +103,7 @@ export function LogPanel({ source, title }: { source: TraceSource; title: string
   };
 
   // px-3 like every control, so the browser's calendar icon sits 12px from the edge
-  const dateInput = "h-8 rounded-lg border border-line-strong bg-white px-3 text-[13px] text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15";
+  const dateInput = "h-8 rounded-lg border border-line-strong bg-white px-3 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15";
 
   return (
     <div className="border-y border-line">
@@ -121,7 +121,7 @@ export function LogPanel({ source, title }: { source: TraceSource; title: string
           id={`${id}-status`}
           value={draft.status}
           onChange={(e) => setDraft({ ...draft, status: e.target.value })}
-          className="h-8 w-44 text-[13px]"
+          className="h-8 w-44"
         >
           <option value="">All</option>
           {statusOptions(source).map(([value, label]) => (

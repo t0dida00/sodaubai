@@ -71,7 +71,7 @@ export function SearchBox({ size = "compact", base, autoFocus, live = false }: S
         }}
         placeholder="Tên shop, page, sự việc hoặc khu vực"
         className={`h-full min-w-0 flex-1 bg-transparent px-3 text-ink outline-none placeholder:text-faint ${
-          hero ? "text-[17px]" : "text-[15px]"
+          hero ? "text-[17px]" : "text-base" // at least 16px: Safari on iPhone zooms in on a smaller field
         }`}
       />
       {draft && (

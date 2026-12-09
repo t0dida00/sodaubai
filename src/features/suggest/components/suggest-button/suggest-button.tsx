@@ -5,8 +5,9 @@ import { useEffect, useId, useRef, useState, useTransition, type FormEvent } fro
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 
+// 16px text: Safari on iPhone zooms in on a smaller field when it gets the focus
 const fieldClass =
-  "mt-1 w-full rounded-lg border border-line-strong bg-white px-3 text-[15px] text-ink outline-none transition placeholder:text-faint focus:border-brand focus:ring-2 focus:ring-brand/15";
+  "mt-1 w-full rounded-lg border border-line-strong bg-white px-3 text-base text-ink outline-none transition placeholder:text-faint focus:border-brand focus:ring-2 focus:ring-brand/15";
 
 /**
  * "Đề xuất vụ việc": opens a dialog where a visitor pastes the link to a post about an incident, with an optional

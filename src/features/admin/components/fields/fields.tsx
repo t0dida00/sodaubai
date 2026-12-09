@@ -1,9 +1,13 @@
 import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
-/** Shared look of text inputs, textareas and selects in the admin forms (same as components/ui/select). */
+/**
+ * Shared look of text inputs, textareas and selects in the admin forms (same as components/ui/select). The text is
+ * 16px (text-base): below that, Safari on iPhone zooms the page in when a field gets the focus. Keep every field at
+ * 16px or more.
+ */
 export const inputClass =
-  "w-full rounded-lg border border-line-strong bg-white px-3 text-sm text-ink outline-none transition placeholder:text-faint " +
+  "w-full rounded-lg border border-line-strong bg-white px-3 text-base text-ink outline-none transition placeholder:text-faint " +
   "focus:border-brand focus:ring-2 focus:ring-brand/15";
 
 /**

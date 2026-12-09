@@ -140,7 +140,7 @@ function TitleSearch({
             search(e.target.value, SEARCH_DEBOUNCE_MS);
           }}
           placeholder="e.g. quán phở"
-          className="h-9 w-full rounded-lg border border-line-strong bg-white pr-9 pl-9 text-sm text-ink outline-none transition placeholder:text-faint focus:border-brand focus:ring-2 focus:ring-brand/15 [&::-webkit-search-cancel-button]:hidden"
+          className="h-9 w-full rounded-lg border border-line-strong bg-white pr-9 pl-9 text-base text-ink outline-none transition placeholder:text-faint focus:border-brand focus:ring-2 focus:ring-brand/15 [&::-webkit-search-cancel-button]:hidden"
         />
         {text && (
           <button

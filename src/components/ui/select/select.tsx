@@ -17,7 +17,7 @@ export function Select<T extends string>({ label, value, options, onChange }: Se
         <select
           value={value}
           onChange={(e) => onChange(e.target.value as T)}
-          className="h-9 w-full cursor-pointer appearance-none rounded-lg border border-line-strong bg-white pl-3 pr-9 text-sm text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15 sm:w-32"
+          className="h-9 w-full cursor-pointer appearance-none rounded-lg border border-line-strong bg-white pl-3 pr-9 text-base text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15 sm:w-32"
         >
           {options.map((o) => (
             <option key={o.value} value={o.value}>

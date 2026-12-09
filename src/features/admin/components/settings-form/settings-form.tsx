@@ -144,10 +144,11 @@ export function SettingsForm({ settings }: { settings: SettingsResponse }) {
 
         <Section title="Telegram notifications" className="mt-10">
           <p className="mt-2 text-[13px] text-muted">
-            Sends a message to the editors&apos; Telegram group when a bot is stopped, a channel
-            keeps failing to crawl, Relevant posts are about to be rejected automatically, or a new
-            revoke request arrives. Messages hold only counts, channel and bot names and links, never
-            post content.
+            Sends a message to the editors&apos; Telegram group after every crawl (a failure at once; new
+            posts with their count per label and the Relevant ones listed), when a bot is stopped, a
+            channel keeps failing to crawl, Relevant posts are about to be rejected automatically, a
+            revoke request arrives or posts are suggested. Messages hold counts, channel and bot names,
+            links and post titles, never the rest of a post or anyone&apos;s name.
           </p>
           <div className="mt-3 flex flex-col gap-4">
             <Toggle

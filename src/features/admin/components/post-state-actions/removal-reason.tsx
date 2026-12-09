@@ -28,7 +28,7 @@ export function RemovalReasonFields({
 }) {
   const id = useId();
   const control = `rounded-lg border border-line-strong bg-white px-3 text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 ${
-    compact ? "h-8 text-[13px]" : "h-9 text-sm"
+    compact ? "h-8 text-base" : "h-9 text-base" // 16px: Safari on iPhone zooms in on a smaller field
   }`;
   return (
     <div
