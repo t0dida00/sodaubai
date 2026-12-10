@@ -1,4 +1,3 @@
-import { CATEGORY_LIST } from "./categories";
 import type { Category, PostsQuery, SortOrder, TimeRange } from "@/types/post";
 
 /** Delay after the last keystroke before auto-searching (ms). */
@@ -21,7 +20,16 @@ export function parsePage(raw: string | null): number {
   return Number.isInteger(n) && n > 0 ? n : 1;
 }
 
-const CATEGORY_VALUES = new Set<string>(["all", ...CATEGORY_LIST.map((c) => c.value)]);
+/** Longest topic value accepted, the same as the backend's `post.MaxCategoryRunes`. */
+const MAX_CATEGORY_LENGTH = 60;
+
+/**
+ * Whether a URL's `category` is one we may ask the backend for. Editors can add topics (their slugs are
+ * made by the backend), so the 25 built-in values are not the whole list: anything slug-shaped is passed
+ * on and the backend decides, exactly as its own `isTopicValue` does. Keeping the old closed set here
+ * would quietly turn a search on an added topic into "all".
+ */
+const isTopicValue = (c: string) => c.length > 0 && c.length <= MAX_CATEGORY_LENGTH && /^[a-z0-9-]+$/.test(c);
 const RANGES = new Set<string>(["today", "7d", "30d", "all"]);
 const SORTS = new Set<string>(["newest", "oldest"]);
 
@@ -34,7 +42,7 @@ export function fromSearchParams(sp: ParamsLike): PostsQuery {
   const sort = sp.get("sort") ?? "";
   return {
     q: (sp.get("q") ?? "").trim(),
-    category: CATEGORY_VALUES.has(category) ? (category as Category) : DEFAULT_QUERY.category,
+    category: category === "all" || isTopicValue(category) ? (category as Category) : DEFAULT_QUERY.category,
     range: RANGES.has(range) ? (range as TimeRange) : DEFAULT_QUERY.range,
     sort: SORTS.has(sort) ? (sort as SortOrder) : DEFAULT_QUERY.sort,
     page: parsePage(sp.get("page")),

@@ -21,8 +21,16 @@ describe("search params", () => {
   });
 
   it("giá trị lạ hoặc thiếu thì dùng mặc định", () => {
-    expect(fromSearchParams(new URLSearchParams("category=abc&range=1y&sort=severity"))).toEqual(DEFAULT_QUERY);
+    // "Không Có" is not slug-shaped (spaces, capitals, diacritics), so it is not a topic
+    expect(fromSearchParams(new URLSearchParams("category=Kh%C3%B4ng+C%C3%B3&range=1y&sort=severity"))).toEqual(DEFAULT_QUERY);
     expect(fromSearchParams(new URLSearchParams(""))).toEqual(DEFAULT_QUERY);
+  });
+
+  // Editors can add topics, so the 25 built-in values are not the whole list: a slug-shaped category is
+  // passed on and the backend decides, instead of quietly becoming "all"
+  it("giữ chủ đề biên tập viên tự thêm", () => {
+    expect(fromSearchParams(new URLSearchParams("category=hang-gia")).category).toBe("hang-gia");
+    expect(fromSearchParams(new URLSearchParams(`category=${"x".repeat(61)}`)).category).toBe("all");
   });
 
   it("ghi URL gọn, bỏ giá trị mặc định", () => {

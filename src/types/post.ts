@@ -1,7 +1,14 @@
 export type VerifyStatus = "verified" | "unverified" | "responded";
 import type { CategoryValue } from "@/lib/categories";
 
-export type Category = "all" | CategoryValue;
+/**
+ * A topic's value. `CategoryValue` is the 25 built-in topics, and the bare `string` lets through the ones
+ * editors added (decided 2026-12-10): the backend makes their slugs, so the set is not known at build time.
+ * The union keeps the built-in values suggested by the editor while still accepting any of them.
+ */
+export type TopicValue = CategoryValue | (string & {});
+
+export type Category = "all" | TopicValue;
 export type TimeRange = "today" | "7d" | "30d" | "all";
 export type SortOrder = "newest" | "oldest";
 

@@ -16,14 +16,17 @@ export async function ReviewPageContent({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const { token } = await getEditor();
   let post: AdminPost;
-  let customTopics: Topic[];
+  // The topics editors added are loaded on their own: the post is what the screen is for, so a backend
+  // that cannot list them (an older one without /admin/topics) must still show the post, with the
+  // built-in topics only, rather than turn its error into "Post not found".
+  const topics = adminApi.listTopics(token).catch(() => [] as Topic[]);
   try {
-    [post, customTopics] = await Promise.all([adminApi.getPost(token, id), adminApi.listTopics(token)]);
+    post = await adminApi.getPost(token, id);
   } catch (error) {
     if (!(error instanceof AdminApiError)) throw error;
     return <ReviewError notFound={error.status === 404} message={error.message} />;
   }
-  return <ReviewView post={post} customTopics={customTopics} />;
+  return <ReviewView post={post} customTopics={await topics} />;
 }
 
 /** Remount keys: change whenever the saved data a client editor started from changes. */

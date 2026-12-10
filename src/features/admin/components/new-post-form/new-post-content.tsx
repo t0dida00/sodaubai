@@ -8,9 +8,11 @@ import { NewPostForm } from "./new-post-form";
 export async function NewPostContent({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const { token } = await getEditor();
   let channels: Channel[];
-  let customTopics: Topic[];
+  // The topics editors added are loaded on their own, so a backend that cannot list them still lets a
+  // post be written with the built-in topics (see review-page.tsx)
+  const topics = adminApi.listTopics(token).catch(() => [] as Topic[]);
   try {
-    [channels, customTopics] = await Promise.all([adminApi.listChannels(token), adminApi.listTopics(token)]);
+    channels = await adminApi.listChannels(token);
   } catch (error) {
     if (!(error instanceof AdminApiError)) throw error;
     return <LoadError title="Could not load channels" message={error.message} retryHref="/admin/posts/new" />;
@@ -20,7 +22,7 @@ export async function NewPostContent({ searchParams }: { searchParams?: Promise<
   return (
     <NewPostForm
       channels={channels}
-      customTopics={customTopics}
+      customTopics={await topics}
       defaultUrl={typeof url === "string" && /^https?:\/\//.test(url) ? url : undefined}
     />
   );
