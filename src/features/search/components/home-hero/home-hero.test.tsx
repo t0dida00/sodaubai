@@ -49,7 +49,7 @@ it("trang chủ: logo, ô tìm lớn, Đang hot, tag nổi bật và thời đi�
   // Hot tags: the most used first (the count orders them but is not shown), opening the search on that topic
   const tags = screen.getByRole("heading", { name: "Tag nổi bật" }).parentElement!;
   const links = within(tags).getAllByRole("link");
-  expect(links.length).toBeLessThanOrEqual(10);
+  expect(links.length).toBeLessThanOrEqual(5);
   expect(links.every((a) => /^#\S/.test(a.textContent!) && !/\d/.test(a.textContent!))).toBe(true);
   expect(within(tags).getByRole("link", { name: "#Lừa đảo" })).toHaveAttribute("href", "/search?category=lua-dao&range=all");
 

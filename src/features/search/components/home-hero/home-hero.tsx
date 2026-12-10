@@ -370,8 +370,8 @@ function Faq() {
   );
 }
 
-/** Most tags shown under "Đang hot". */
-const HOT_TAGS = 10;
+/** Most tags shown under "Tag nổi bật", the same number as the keywords of "Đang hot". */
+const HOT_TAGS = 5;
 
 /**
  * The tags of the published posts, the most used first (ties in the topic list's order), as "#tag" chips opening the
