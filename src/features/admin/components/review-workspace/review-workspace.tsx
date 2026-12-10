@@ -93,12 +93,17 @@ export function ReviewWorkspace({
   return (
     <>
       <div className="pt-5">
+        {/*
+          Back to the review queue, whatever the post's state is now (decided 2026-12-10; it used to follow the
+          state, so publishing a post sent the editor to the Published tab). An editor works through the queue one
+          post at a time, so after publishing or rejecting one the next one to read is in the queue, not in the tab
+          the post has just moved to.
+        */}
         <Link
-          href={adminListHref(post.state)}
+          href={adminListHref("draft")}
           className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
         >
-          <ArrowLeftIcon size={14} aria-hidden />{" "}
-          {ADMIN_STATE_LABEL[post.state]}
+          <ArrowLeftIcon size={14} aria-hidden /> {ADMIN_STATE_LABEL.draft}
         </Link>
         <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
           <StateBadge state={post.state} />

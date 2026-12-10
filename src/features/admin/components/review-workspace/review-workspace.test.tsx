@@ -26,6 +26,17 @@ describe("ReviewWorkspace", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(draftPost().summary);
   });
 
+  it("goes back to the review queue, whatever state the post is in now", () => {
+    const { unmount } = render(<ReviewWorkspace post={draftPost()} aside={null} />);
+    expect(screen.getByRole("link", { name: /Pending review/ })).toHaveAttribute("href", "/admin/posts");
+    unmount();
+    // A post just published still points at the queue: that is where the next post to read is
+    render(<ReviewWorkspace post={draftPost({ state: "published" })} aside={null} />);
+    const back = screen.getByRole("link", { name: /Pending review/ });
+    expect(back).toHaveAttribute("href", "/admin/posts");
+    expect(screen.queryByRole("link", { name: /^Published/ })).not.toBeInTheDocument();
+  });
+
   it("shows the participants the analysis found, read-only, or says there are none yet", () => {
     const { unmount } = render(<ReviewWorkspace post={draftPost({ participants: ["Spa mẫu K", "Nguyễn Văn A"] })} aside={null} />);
     const block = screen.getByText("Parties involved").closest("div") as HTMLElement;
