@@ -21,9 +21,15 @@ import { GroupLogo } from "@/components/ui/group-logo";
 const W = 900;
 const H = 740;
 
-/** Most sources drawn, and most tags hung around each one. */
-const MAX_SOURCES = 6;
-const TAGS_PER_SOURCE = 7;
+/** Most sources drawn, and most tags in the whole cloud. */
+const MAX_SOURCES = 20;
+const MAX_TAGS = 30;
+
+/** How many sources fit on one ring before another ring is opened further out. */
+const SOURCES_PER_RING = 7;
+
+/** Unnamed dots, to give the cloud body. */
+const DUST = 150;
 
 /** Sources shown while the site has no channel yet: plain kinds of page, not real names. */
 const SAMPLE_SOURCES = ["Group review", "Page cộng đồng", "Group mua bán", "Group cư dân", "Page tin tức"];
@@ -55,15 +61,36 @@ type Tag = { key: string; label: string; href?: string; x: number; y: number; r:
 function cloud(sources: SourceInput[], tags: { key: string; label: string; href?: string }[]) {
   const rand = seeded(sources.length * 7919 + tags.length * 104729 + 17);
 
-  // Sources sit on a ring, pushed in and out a little so they do not read as a circle
-  const placed: Source[] = sources.map((s, i) => {
-    const angle = (i / sources.length) * Math.PI * 2 - Math.PI / 2 + rand() * 0.4;
-    const radius = 210 + rand() * 90;
-    return {
-      ...s,
-      x: round(Math.max(110, Math.min(W - 110, W / 2 + Math.cos(angle) * radius))),
-      y: round(Math.max(60, Math.min(H - 60, H / 2 + Math.sin(angle) * radius * 0.95))),
-    };
+  /*
+   * Sources sit on rings around the middle, pushed in and out a little so they do not read as a circle. One ring
+   * holds SOURCES_PER_RING of them and the next opens further out: twenty on a single ring would stand about 18
+   * degrees apart, far too close for their names.
+   */
+  const rings = Math.ceil(sources.length / SOURCES_PER_RING);
+  const placed: Source[] = [];
+  sources.forEach((s, i) => {
+    const ring = Math.floor(i / SOURCES_PER_RING);
+    const onRing = Math.min(SOURCES_PER_RING, sources.length - ring * SOURCES_PER_RING);
+    const seat = i % SOURCES_PER_RING;
+    // Each ring is turned a little against the one inside it, so the sources do not line up into spokes
+    const angle = ((seat + ring * 0.5) / onRing) * Math.PI * 2 - Math.PI / 2 + rand() * 0.3;
+    // The innermost ring is the tightest; every further one steps outwards, sharing the room that is left
+    let radius = rings === 1 ? 210 + rand() * 90 : 130 + (ring * 190) / (rings - 1) + rand() * 50;
+
+    /*
+     * A source carries an avatar with its name under it, about 112 wide and 56 tall here. Rings alone do not keep
+     * that much clear once there are many of them, so a source landing on one already placed is pushed further out
+     * until it clears, the same way a tag is.
+     */
+    let x = 0;
+    let y = 0;
+    for (let tries = 0; tries < 12; tries++) {
+      x = round(Math.max(110, Math.min(W - 110, W / 2 + Math.cos(angle) * radius)));
+      y = round(Math.max(60, Math.min(H - 60, H / 2 + Math.sin(angle) * radius * 0.95)));
+      if (!placed.some((p) => Math.abs(p.x - x) < 114 && Math.abs(p.y - y) < 58)) break;
+      radius += 30;
+    }
+    placed.push({ ...s, x, y });
   });
 
   /*
@@ -105,7 +132,7 @@ function cloud(sources: SourceInput[], tags: { key: string; label: string; href?
   });
 
   // Dust: dots with no name, to give the cloud body
-  const dust = Array.from({ length: 150 }, () => {
+  const dust = Array.from({ length: DUST }, () => {
     const owner = placed[Math.floor(rand() * placed.length)];
     const angle = rand() * Math.PI * 2;
     const distance = 40 + rand() * 230;
@@ -171,7 +198,7 @@ export function KnowledgeGraph({ data }: { data?: MetaResponse }) {
         ? Object.entries(CATEGORY_LABEL).map(([value, label]) => ({ value, label }))
         : [...topics].sort((a, b) => b.count - a.count).map((t) => ({ value: t.value, label: CATEGORY_LABEL[t.value] }))
     )
-      .slice(0, sourceList.length * TAGS_PER_SOURCE)
+      .slice(0, MAX_TAGS)
       .map((t) => ({
         key: t.value,
         label: t.label,
