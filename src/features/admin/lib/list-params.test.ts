@@ -9,8 +9,9 @@ describe("admin list URL", () => {
   });
 
   it("writes only the filters that differ from the default (every label, on every tab)", () => {
-    expect(adminListHref("draft", 1, { relevance: "all" })).toBe("/admin/posts");
-    expect(adminListHref("draft", 1, { relevance: "relevant" })).toBe("/admin/posts?relevance=relevant");
+    // The review queue defaults to Relevant, so that is the value left out and "all" is written.
+    expect(adminListHref("draft", 1, { relevance: "relevant" })).toBe("/admin/posts");
+    expect(adminListHref("draft", 1, { relevance: "all" })).toBe("/admin/posts?relevance=all");
     expect(adminListHref("draft", 2, { relevance: "unknown", group: "review-sai-gon", origin: "manual" })).toBe(
       "/admin/posts?relevance=unknown&group=review-sai-gon&origin=manual&page=2",
     );
@@ -22,11 +23,11 @@ describe("admin list URL", () => {
 
   it("falls back to the review queue, page 1 and the default filters on bad input", () => {
     expect(parseListParams({})).toEqual({ state: "draft", page: 1, filters: defaultFilters("draft") });
-    expect(parseListParams({}).filters).toEqual({ relevance: "all", group: "", origin: "all", title: "" });
+    expect(parseListParams({}).filters).toEqual({ relevance: "relevant", group: "", origin: "all", title: "" });
     expect(parseListParams({ state: "nope", page: "-4", relevance: "maybe", origin: "robot" })).toEqual({
       state: "draft",
       page: 1,
-      filters: { relevance: "all", group: "", origin: "all", title: "" },
+      filters: { relevance: "relevant", group: "", origin: "all", title: "" },
     });
     expect(parseListParams({ state: "rejected", page: "2" })).toEqual({
       state: "rejected",
@@ -51,7 +52,8 @@ describe("admin list URL", () => {
   });
 
   it("knows when the list shows less than its whole tab", () => {
-    expect(isFiltered(defaultFilters("draft"))).toBe(false);
+    // The review queue opens on Relevant, which is a filter: the list does show less than the tab.
+    expect(isFiltered(defaultFilters("draft"))).toBe(true);
     expect(isFiltered(defaultFilters("published"))).toBe(false);
     expect(isFiltered({ relevance: "all", group: "g", origin: "all" })).toBe(true);
   });

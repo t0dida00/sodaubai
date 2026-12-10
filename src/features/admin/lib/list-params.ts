@@ -14,11 +14,12 @@ export interface ListFilters {
 }
 
 /**
- * The label shown when the URL names none: every tab, the review queue included, shows all its posts (decided
- * 2026-12-09; the queue used to open on the Relevant ones). Kept per tab so a tab could have its own default again.
+ * The label shown when the URL names none. The review queue opens on the Relevant posts (decided 2026-12-10): it is
+ * the queue an editor works through, and the posts worth reading first are the ones the classifier marked relevant.
+ * The other tabs list what already happened, so they show everything. A tab's own choice is still one click away.
  */
 const DEFAULT_RELEVANCE: Record<AdminState, ListFilters["relevance"]> = {
-  draft: "all",
+  draft: "relevant",
   published: "all",
   rejected: "all",
   removed: "all",

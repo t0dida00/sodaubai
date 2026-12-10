@@ -126,11 +126,11 @@ describe("PostListView", () => {
     const select = (name: string) =>
       within(bar()).getByRole("combobox", { name });
 
-    it("opens every tab, the review queue included, on all its posts", () => {
+    it("opens the review queue on the Relevant posts, the other tabs on all of them", () => {
       const { unmount } = render(
         <PostListView data={postList()} state="draft" channels={CHANNELS} />,
       );
-      expect(select("Relevance")).toHaveValue("all");
+      expect(select("Relevance")).toHaveValue("relevant");
       expect(select("Channel")).toHaveValue("all");
       expect(select("Source type")).toHaveValue("all");
       expect(
@@ -138,10 +138,10 @@ describe("PostListView", () => {
           .getAllByRole("option")
           .map((o) => o.textContent),
       ).toEqual(["All", "Review Sài Gòn", "Hóng biến Hà Nội"]);
-      // Nothing is filtered by default, so there is no "Show all"
+      // The queue does show less than its tab, so the way to the whole of it is offered
       expect(
-        within(bar()).queryByRole("link", { name: "Show all" }),
-      ).not.toBeInTheDocument();
+        within(bar()).getByRole("link", { name: "Show all" }),
+      ).toHaveAttribute("href", "/admin/posts?relevance=all");
       unmount();
 
       render(
@@ -169,14 +169,16 @@ describe("PostListView", () => {
       );
       await user.selectOptions(select("Channel"), "Hóng biến Hà Nội");
       expect(router.push).toHaveBeenLastCalledWith(
-        "/admin/posts?relevance=relevant&group=hong-bien&origin=manual",
+        "/admin/posts?group=hong-bien&origin=manual",
       );
+      // "All" is not the queue's default, so it is written out
       await user.selectOptions(select("Relevance"), "All");
       expect(router.push).toHaveBeenLastCalledWith(
-        "/admin/posts?origin=manual",
+        "/admin/posts?relevance=all&origin=manual",
       );
+      // Each change starts from the filters given, where the label is the queue's default and is left out
       await user.selectOptions(select("Source type"), "Automation");
-      expect(router.push).toHaveBeenLastCalledWith("/admin/posts?relevance=relevant&origin=ai");
+      expect(router.push).toHaveBeenLastCalledWith("/admin/posts?origin=ai");
     });
 
     it("searches the title after a pause in typing, back on page 1 and keeping the other filters; clears it", async () => {
@@ -198,7 +200,7 @@ describe("PostListView", () => {
         timeout: 2000,
       });
       expect(router.replace).toHaveBeenLastCalledWith(
-        "/admin/posts?relevance=relevant&group=hong-bien&title=qu%C3%A1n+ph%E1%BB%9F",
+        "/admin/posts?group=hong-bien&title=qu%C3%A1n+ph%E1%BB%9F",
       );
 
       // With a search the list is filtered; the box shows the search from the URL and can be cleared
@@ -217,7 +219,8 @@ describe("PostListView", () => {
       await user.click(
         within(bar()).getByRole("button", { name: "Clear search" }),
       );
-      expect(router.replace).toHaveBeenLastCalledWith("/admin/posts");
+      // The label stays on "All" from the URL, so clearing the search keeps it
+      expect(router.replace).toHaveBeenLastCalledWith("/admin/posts?relevance=all");
     });
 
     it("points at drafts about to be rejected under labels the queue is not showing, and shows each draft's deadline", () => {
@@ -301,9 +304,10 @@ describe("PostListView", () => {
       expect(
         screen.getByText("No posts match the filters"),
       ).toBeInTheDocument();
+      // "Show all" drops every filter, the queue's own Relevant default included
       expect(
         screen.getAllByRole("link", { name: "Show all" })[1],
-      ).toHaveAttribute("href", "/admin/posts");
+      ).toHaveAttribute("href", "/admin/posts?relevance=all");
     });
 
     it("still shows a channel chosen in the URL when the channel list does not have it", () => {

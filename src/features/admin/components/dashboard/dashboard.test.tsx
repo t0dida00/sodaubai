@@ -51,9 +51,10 @@ describe("DashboardView", () => {
     // Each draft with the classifier's label before it
     expect(within(queue).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["#", "Relevance", "Post", "Actions"]);
     expect(within(within(queue).getAllByRole("row")[1]).getAllByRole("cell")[1]).toHaveTextContent(/^(Relevant|Irrelevant|Unknown)$/);
+    // The queue opens on Relevant posts, so the link asks for every label
     expect(within(queue).getByRole("link", { name: /See all 4 posts pending review/ })).toHaveAttribute(
       "href",
-      "/admin/posts",
+      "/admin/posts?relevance=all",
     );
   });
 
