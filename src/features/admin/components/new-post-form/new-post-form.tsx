@@ -7,16 +7,25 @@ import { startTransition, useActionState, type FormEvent } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
 import { toast } from "@/components/ui/toast";
-import { CATEGORY_LIST } from "@/lib/categories";
-import type { Channel } from "@/types/admin";
+import type { Channel, Topic } from "@/types/admin";
 import { createPost, type ActionState } from "../../actions";
 import { Field, inputClass, SelectBox } from "../fields";
+import { TopicPicker } from "../topic-picker";
 
 /**
  * Manual post: the editor pastes a post they found. It becomes a draft and opens in the normal review screen; it is
  * published as pasted, like a crawled post.
  */
-export function NewPostForm({ channels, defaultUrl }: { channels: Channel[]; defaultUrl?: string }) {
+export function NewPostForm({
+  channels,
+  defaultUrl,
+  customTopics = [],
+}: {
+  channels: Channel[];
+  defaultUrl?: string;
+  /** Topics editors have added, listed beside the built-in ones. */
+  customTopics?: Topic[];
+}) {
   const router = useRouter();
   const [state, action, pending] = useActionState<ActionState, FormData>(
     async (prev, fd) => {
@@ -87,22 +96,9 @@ export function NewPostForm({ channels, defaultUrl }: { channels: Channel[]; def
             <input id="location" name="location" placeholder="Quận 3, TP.HCM" className={`${inputClass} h-10`} />
           </Field>
         </div>
-        <fieldset className="mt-4">
-          <legend className="text-sm font-semibold text-ink">
-            Topics <span className="ml-2 font-normal text-muted">also the post&apos;s tags, e.g. #Lừa đảo</span>
-          </legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {CATEGORY_LIST.map((c) => (
-              <label
-                key={c.value}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line-strong px-3 py-1 text-[13px] text-ink has-checked:border-brand has-checked:bg-blip has-focus-visible:outline-2 has-focus-visible:outline-brand"
-              >
-                <input type="checkbox" name="categories" value={c.value} className="sr-only" />
-                {c.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <div className="mt-4">
+          <TopicPicker selected={[]} custom={customTopics} />
+        </div>
       </Section>
 
       <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-3 border-t border-line pt-5">

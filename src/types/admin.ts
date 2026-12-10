@@ -523,3 +523,9 @@ export interface ActivityLog {
   pageSize: number;
   counts: Record<ActivityCategory, number>;
 }
+
+/** A topic a post can belong to: the value stored on the post and the Vietnamese name shown for it. */
+export interface Topic {
+  value: string;
+  label: string;
+}

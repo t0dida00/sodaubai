@@ -22,6 +22,7 @@ import type {
   LinkInput,
   NewPostInput,
   NewsSource,
+  Topic,
   NewsSourceImportResult,
   NewsSourceImportRow,
   NewsSourceInput,
@@ -193,6 +194,11 @@ export const adminApi = {
   /** Queues every tracked channel with an active bot; `queued` is how many. They are crawled one after another. */
   crawlAllChannels: (token: string) => request<{ queued: number }>("/channels/crawl", { method: "POST", token }),
 
+  /** The topics editors have added, beside the ones in CATEGORY_LIST. */
+  listTopics: (token: string) => request<Topic[]>("/topics", { token }),
+  /** Adds a topic, or gives back the one already holding that name. */
+  createTopic: (token: string, label: string) =>
+    request<Topic>("/topics", { method: "POST", token, body: { label } }),
   listNewsSources: (token: string) => request<NewsSource[]>("/news-sources", { token }),
   createNewsSource: (token: string, input: NewsSourceInput) =>
     request<{ id: number }>("/news-sources", { method: "POST", token, body: input }),

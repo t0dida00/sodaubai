@@ -25,6 +25,7 @@ import type {
   NewsSourceInput,
   PostRequestStatus,
   Removal,
+  Topic,
   TakedownStatus,
 } from "@/types/admin";
 import {
@@ -172,6 +173,23 @@ async function saveChannelInput(id: string | null, input: ChannelInput) {
     (token) => (id ? adminApi.updateChannel(token, id, input) : adminApi.createChannel(token, input)),
     true,
   );
+}
+
+/**
+ * Adds a topic under the name an editor typed and returns it. A name already in use — whatever its case or
+ * spacing, built in or added before — gives back the topic holding it, so the same words never become two topics.
+ * The list of topics is shared by every post, so the public pages are expired.
+ */
+export async function addTopic(label: string): Promise<ActionState & { topic?: Topic }> {
+  const token = await requireToken();
+  let topic: Topic;
+  try {
+    topic = await adminApi.createTopic(token, label);
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+  updateTag(PUBLIC_POSTS_TAG);
+  return { topic, doneAt: Date.now() };
 }
 
 /** Adds a news source (`id` null) or replaces one. News sources are not public. */

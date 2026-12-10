@@ -23,7 +23,6 @@ import {
   buttonClass,
   type ButtonVariant,
 } from "@/components/ui/button";
-import { CATEGORY_LIST } from "@/lib/categories";
 import {
   ADMIN_STATE_LABEL,
   DRAFT_PATIENCE_HOURS,
@@ -33,9 +32,10 @@ import {
   VERIFY_STATUSES,
 } from "@/lib/constants";
 import { formatDateTime } from "@/lib/format";
-import type { AdminPost, AdminState, Removal } from "@/types/admin";
+import type { AdminPost, AdminState, Removal, Topic } from "@/types/admin";
 import { changeState, savePost, type ActionState } from "../../actions";
 import { Field, inputClass, SelectBox } from "../fields";
+import { TopicPicker } from "../topic-picker";
 import { MediaList } from "../media-list";
 import { removalText } from "../../lib/removal";
 import {
@@ -59,9 +59,12 @@ const FORM_ID = "post-form";
 export function ReviewWorkspace({
   post,
   aside,
+  customTopics = [],
 }: {
   post: AdminPost;
   aside: ReactNode;
+  /** Topics editors have added, listed beside the built-in ones. */
+  customTopics?: Topic[];
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [dirty, setDirty] = useState(false);
@@ -158,7 +161,7 @@ export function ReviewWorkspace({
 
         <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Section title="Post details">
-            <PostFields post={post} onFilled={() => setDirty(true)} />
+            <PostFields post={post} customTopics={customTopics} onFilled={() => setDirty(true)} />
           </Section>
           <aside className="flex flex-col gap-8">{aside}</aside>
         </div>
@@ -173,9 +176,11 @@ export function ReviewWorkspace({
  */
 function PostFields({
   post,
+  customTopics,
   onFilled,
 }: {
   post: AdminPost;
+  customTopics: Topic[];
   onFilled: () => void;
 }) {
   const subjectName = useRef<HTMLInputElement>(null);
@@ -261,30 +266,7 @@ function PostFields({
         </div>
       </div>
 
-      <fieldset className="min-w-0">
-        <legend className="text-sm font-semibold text-ink">
-          Topics{" "}
-          <span className="ml-2 font-normal text-muted">
-            also the post&apos;s tags, e.g. #Lừa đảo
-          </span>
-        </legend>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {CATEGORY_LIST.map((c) => (
-            <label key={c.value} className="relative">
-              <input
-                type="checkbox"
-                name="categories"
-                value={c.value}
-                defaultChecked={post.categories.includes(c.value)}
-                className="peer sr-only"
-              />
-              <span className="inline-flex cursor-pointer rounded-full bg-surface px-3 py-1 text-sm text-ink transition hover:bg-line peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand">
-                {c.label}
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <TopicPicker selected={post.categories} custom={customTopics} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <SelectField

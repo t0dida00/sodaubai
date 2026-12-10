@@ -6,7 +6,7 @@ import { AI_ENABLED } from "@/lib/features";
 import { formatDateTime } from "@/lib/format";
 import { AdminApiError, adminApi } from "@/server/admin-api";
 import { getEditor } from "@/server/admin-session";
-import type { AdminPost } from "@/types/admin";
+import type { AdminPost, Topic } from "@/types/admin";
 import { LinksEditor } from "../links-editor";
 import { PostHistory } from "../post-history";
 import { ReviewWorkspace } from "../review-workspace";
@@ -16,23 +16,29 @@ export async function ReviewPageContent({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const { token } = await getEditor();
   let post: AdminPost;
+  let customTopics: Topic[];
   try {
-    post = await adminApi.getPost(token, id);
+    [post, customTopics] = await Promise.all([adminApi.getPost(token, id), adminApi.listTopics(token)]);
   } catch (error) {
     if (!(error instanceof AdminApiError)) throw error;
     return <ReviewError notFound={error.status === 404} message={error.message} />;
   }
-  return <ReviewView post={post} />;
+  return <ReviewView post={post} customTopics={customTopics} />;
 }
 
 /** Remount keys: change whenever the saved data a client editor started from changes. */
 const editableKey = (p: AdminPost) =>
   JSON.stringify([p.state, p.subject, p.location, p.summary, p.tags, p.categories, p.status]);
 
-export function ReviewView({ post }: { post: AdminPost }) {
+export function ReviewView({ post, customTopics = [] }: { post: AdminPost; customTopics?: Topic[] }) {
   return (
     <>
-      <ReviewWorkspace key={editableKey(post)} post={post} aside={<ReviewAside post={post} />} />
+      <ReviewWorkspace
+        key={editableKey(post)}
+        post={post}
+        customTopics={customTopics}
+        aside={<ReviewAside post={post} />}
+      />
       <Section title="News sources" className="mt-12">
         <p className="mt-1 text-[13px] text-muted">Reputable articles that verified the incident; shown at the end of the public page.</p>
         <LinksEditor key={JSON.stringify(post.verifiedLinks)} postId={post.id} links={post.verifiedLinks} />
