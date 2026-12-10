@@ -191,6 +191,12 @@ export const adminApi = {
   /** Queues a crawl of the channel; the backend answers at once and crawls in the background (see Channel.crawlState). */
   crawlChannel: (token: string, id: string) =>
     request<{ queued: boolean }>(`/channels/${encodeURIComponent(id)}/crawl`, { method: "POST", token }),
+  /**
+   * Stops every crawl: the queue is emptied and the crawls under way have their browsers stopped, so a pass stuck on
+   * a channel frees the whole list within seconds instead of running each one to the backend's five-minute limit.
+   * `cancelled` is how many channels were stopped.
+   */
+  cancelCrawls: (token: string) => request<{ cancelled: number }>("/channels/crawl/cancel", { method: "POST", token }),
   /** Queues every tracked channel with an active bot; `queued` is how many. They are crawled one after another. */
   crawlAllChannels: (token: string) => request<{ queued: number }>("/channels/crawl", { method: "POST", token }),
 

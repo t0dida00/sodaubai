@@ -10,6 +10,7 @@ import {
   PlayIcon,
   PlusIcon,
   WarningCircleIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import { startTransition, useActionState, useState, useTransition, type FormEvent } from "react";
 import { Button, IconButton } from "@/components/ui/button";
@@ -21,7 +22,7 @@ import { toast, withToast } from "@/components/ui/toast";
 import { BOT_STATUS_LABEL } from "@/lib/constants";
 import { formatDateTime } from "@/lib/format";
 import type { BotAccount, Channel, ChannelInput } from "@/types/admin";
-import { crawlAllChannels, crawlChannel, saveChannel, setChannelActive, type ActionState } from "../../actions";
+import { cancelCrawls, crawlAllChannels, crawlChannel, saveChannel, setChannelActive, type ActionState } from "../../actions";
 import { Field, inputClass, SelectBox } from "../fields";
 import { BotStatusBadge, Pill } from "../marks";
 import { ChannelCsv } from "./channel-csv";
@@ -58,6 +59,17 @@ export function ChannelManager({
       toast(`Crawling ${result.queued} channel${result.queued === 1 ? "" : "s"}, one after another`);
     });
 
+  // "Cancel all" empties the queue and stops the crawls under way, so a pass stuck on one channel frees the whole
+  // list within seconds instead of running each channel to the backend's five-minute limit.
+  const crawling = channels.filter((c) => c.crawlState);
+  const cancelAll = () =>
+    startAsking(async () => {
+      const result = await cancelCrawls();
+      setAllError(result.error);
+      if (result.error) return;
+      toast(`Stopped ${result.cancelled} crawl${result.cancelled === 1 ? "" : "s"}`);
+    });
+
   return (
     <>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
@@ -68,6 +80,11 @@ export function ChannelManager({
           {ready.length > 0 && (
             <Button onClick={crawlAll} disabled={asking}>
               <ArrowsClockwiseIcon size={16} aria-hidden /> {asking ? "Queueing…" : `Crawl all (${ready.length})`}
+            </Button>
+          )}
+          {crawling.length > 0 && (
+            <Button variant="danger" onClick={cancelAll} disabled={asking}>
+              <XIcon size={16} aria-hidden /> {asking ? "Stopping…" : `Cancel all (${crawling.length})`}
             </Button>
           )}
           <ChannelCsv count={channels.length} bots={bots.map((b) => b.label)} />

@@ -2,13 +2,14 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useToastStore } from "@/components/ui/toast";
-import { crawlAllChannels, crawlChannel, saveChannel, setChannelActive } from "@/features/admin/actions";
+import { cancelCrawls, crawlAllChannels, crawlChannel, saveChannel, setChannelActive } from "@/features/admin/actions";
 import { bot, channel } from "@/test/admin-fixtures";
 import { useCrawlWatchStore } from "../../store/crawl-watch-store";
 import { ChannelManager } from "./channel-manager";
 
 vi.mock("@/features/admin/actions", () => ({
   crawlAllChannels: vi.fn(),
+  cancelCrawls: vi.fn(async () => ({ cancelled: 0, doneAt: 1 })),
   importChannels: vi.fn(),
   saveChannel: vi.fn(async () => ({ doneAt: 1 })),
   setChannelActive: vi.fn(async () => ({ doneAt: 1 })),
@@ -177,6 +178,43 @@ describe("ChannelManager", () => {
   it("offers no crawl for a paused channel or a channel without a bot", () => {
     render(<ChannelManager channels={[paused, channel({ id: "no-bot", name: "Không bot", bot: null })]} bots={BOTS} defaultInterval={60} />);
     expect(screen.queryByRole("button", { name: "Crawl now" })).not.toBeInTheDocument();
+  });
+
+  // A pass stuck on one channel would otherwise hold the list for five minutes a channel
+  it("stops every crawl from one button, and says how many", async () => {
+    const user = userEvent.setup();
+    vi.mocked(cancelCrawls).mockResolvedValue({ cancelled: 2, doneAt: 1 });
+    render(
+      <ChannelManager
+        channels={[
+          channel({ id: "busy", name: "Đang quét", crawlState: "running" }),
+          channel({ id: "waiting", name: "Chờ quét", crawlState: "queued" }),
+          channel({ id: "idle", name: "Rảnh" }),
+        ]}
+        bots={[]}
+        defaultInterval={60}
+      />,
+    );
+    const button = screen.getByRole("button", { name: /Cancel all/ });
+    expect(button).toHaveTextContent("Cancel all (2)");
+    await user.click(button);
+    expect(cancelCrawls).toHaveBeenCalled();
+    expect(useToastStore.getState().toasts.at(-1)?.message).toBe("Stopped 2 crawls");
+  });
+
+  it("offers nothing to cancel while no channel is being crawled", () => {
+    render(<ChannelManager channels={[channel()]} bots={[]} defaultInterval={60} />);
+    expect(screen.queryByRole("button", { name: /Cancel all/ })).not.toBeInTheDocument();
+  });
+
+  it("shows the backend's message when the crawls could not be stopped", async () => {
+    const user = userEvent.setup();
+    vi.mocked(cancelCrawls).mockResolvedValue({ error: "This server does not run the crawler." });
+    render(
+      <ChannelManager channels={[channel({ id: "busy", crawlState: "running" })]} bots={[]} defaultInterval={60} />,
+    );
+    await user.click(screen.getByRole("button", { name: /Cancel all/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("does not run the crawler");
   });
 
   it("queues every tracked channel with a bot from one button, and says how many", async () => {

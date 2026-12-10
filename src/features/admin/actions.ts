@@ -265,6 +265,23 @@ export async function crawlChannel(id: string): Promise<ActionState> {
   return change((token) => adminApi.crawlChannel(token, id));
 }
 
+/**
+ * Stops every crawl ("Cancel all"): the queue is emptied and the crawls under way are stopped, so a pass stuck on a
+ * channel frees the whole list within seconds rather than at the backend's five-minute limit. Each stopped run is
+ * recorded as cancelled, apart from a crawl that broke by itself. `cancelled` is how many channels were stopped.
+ */
+export async function cancelCrawls(): Promise<ActionState & { cancelled?: number }> {
+  const token = await requireToken();
+  let cancelled: number;
+  try {
+    ({ cancelled } = await adminApi.cancelCrawls(token));
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+  refresh();
+  return { cancelled, doneAt: Date.now() };
+}
+
 /** Queues every tracked channel with an active bot; `queued` is how many were. They are crawled one after another. */
 export async function crawlAllChannels(): Promise<ActionState & { queued?: number }> {
   const token = await requireToken();
