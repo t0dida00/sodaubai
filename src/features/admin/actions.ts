@@ -338,11 +338,6 @@ export async function checkBot(id: number): Promise<ActionState & { check?: BotC
 }
 
 /**
- * Asks for a post request's link to be read ("Check"). It returns as soon as the read is recorded: a worker opens the
- * post in the background and the list shows how it is going, the way it shows a crawl. The draft it makes goes through
- * the classifier and the analysis agents like a crawled post, and deciding that draft settles the request.
- */
-/**
  * Asks for every open request that has not been read yet ("Check all"), read with the crawler account the
  * editor chose. It returns at once with how many were queued; the worker reads them one after another and each
  * row follows its own read.
@@ -358,6 +353,11 @@ export async function checkPostRequests(botId = 0): Promise<ActionState & { queu
   }
 }
 
+/**
+ * Asks for a post request's link to be read ("Check"), with the crawler account the editor chose for a Facebook link. It returns as soon as the read is recorded: a worker opens the
+ * post in the background and the list shows how it is going, the way it shows a crawl. The draft it makes goes through
+ * the classifier and the analysis agents like a crawled post, and deciding that draft settles the request.
+ */
 export async function checkPostRequest(id: number, botId = 0): Promise<ActionState> {
   const token = await requireToken();
   try {

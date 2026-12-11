@@ -22,8 +22,9 @@ export async function RequestsContent({ searchParams }: { searchParams: Promise<
     return <LoadError title="Could not load the requests" message={error.message} retryHref={requestsHref(status, page)} />;
   }
   // Checking a Facebook link reads it with an account an editor picks, so the list needs them.
+  // Only the open tab can check anything, so the handled tabs do not pay for the call.
   // A failure here only leaves the picker empty: the rest of the page still works.
-  const bots: BotAccount[] = await adminApi.listBots(token).catch(() => []);
+  const bots: BotAccount[] = status === "open" ? await adminApi.listBots(token).catch(() => []) : [];
   return <RequestListView data={data} status={status} bots={bots} />;
 }
 

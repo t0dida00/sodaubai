@@ -146,7 +146,10 @@ export function RequestListView({
       setError(undefined);
       const result = await checkPostRequests(botId);
       setError(result.error);
-      if (result.queued !== undefined) toast(`Reading ${plural(result.queued)}…`);
+      // The count is what was queued, not what will be read: a link in a shape the parser
+      // refuses fails seconds later, and that row shows its own reason.
+      if (result.queued === 0) toast("Nothing left to read");
+      else if (result.queued !== undefined) toast(`Reading ${plural(result.queued)}…`);
     });
 
   // A Facebook post is visible to some accounts and not others, so the editor says which
