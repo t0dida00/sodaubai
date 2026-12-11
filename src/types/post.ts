@@ -14,7 +14,12 @@ export type SortOrder = "newest" | "oldest";
 
 export interface Post {
   id: string;
-  postedAt: string; // ISO 8601
+  postedAt: string; // ISO 8601, when it was written on the platform
+  /**
+   * When an editor published it here (ISO 8601). The public list sorts and filters by this, not by postedAt: a post
+   * published today belongs at the top even when the original is older (decided 2026-12-11).
+   */
+  publishedAt: string;
   subject: { name: string; kind: string } | null; // null = an incident, not tied to a shop/brand
   location: string;
   summary: string;

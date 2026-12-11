@@ -3,7 +3,7 @@ import { EXTRA_POSTS } from "./extra";
 
 export const LAST_UPDATED = "2026-12-06T22:00:00+07:00";
 
-export const POSTS: Post[] = [
+const RAW_POSTS: Omit<Post, "publishedAt">[] = [
   {
     id: "p1",
     postedAt: "2026-12-06T21:40:00+07:00",
@@ -94,3 +94,9 @@ export const POSTS: Post[] = [
   },
   ...EXTRA_POSTS,
 ];
+
+/**
+ * The posts the mock answers with. publishedAt is when an editor published the post here, which is what the public
+ * list sorts and filters by; the mock has no separate review step, so it is the same moment as postedAt.
+ */
+export const POSTS: Post[] = RAW_POSTS.map((p) => ({ ...p, publishedAt: p.postedAt }));

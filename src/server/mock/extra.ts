@@ -489,7 +489,7 @@ const HOUR = 3600 * 1000;
 const iso = (local: string, plusHours = 0) =>
   new Date(new Date(`${local}:00+07:00`).getTime() + plusHours * HOUR).toISOString();
 
-export const EXTRA_POSTS: Post[] = ROWS.map((r) => ({
+export const EXTRA_POSTS: Omit<Post, "publishedAt">[] = ROWS.map((r) => ({
   id: r.id,
   postedAt: `${r.at}:00+07:00`,
   subject: r.subject && { name: r.subject[0], kind: r.subject[1] },

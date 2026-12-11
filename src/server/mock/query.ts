@@ -17,7 +17,9 @@ import type { Category, MetaResponse, Post, PostDetail, PostsQuery, PostsRespons
 const DAY = 24 * 60 * 60 * 1000;
 
 function inRange(post: Post, range: TimeRange, now: Date) {
-  const t = new Date(post.postedAt).getTime();
+  // By when the post went up here, as the sort is: "7 ngày qua" must not hide a post published
+  // today because the original is older (decided 2026-12-11).
+  const t = new Date(post.publishedAt).getTime();
   switch (range) {
     case "today": {
       // "Hôm nay" (today) in Vietnam time (UTC+7)
@@ -65,8 +67,8 @@ export function listPosts(query: PostsQuery): PostsResponse {
   const total = POSTS.filter((p) => inRange(p, range, now)).length;
 
   filtered.sort((a, b) => {
-    const ta = new Date(a.postedAt).getTime();
-    const tb = new Date(b.postedAt).getTime();
+    const ta = new Date(a.publishedAt).getTime();
+    const tb = new Date(b.publishedAt).getTime();
     if (sort === "oldest") return ta - tb;
     return tb - ta;
   });
@@ -151,7 +153,7 @@ export function getRelatedPosts(id: string, limit = RELATED_LIMIT): Post[] {
   const post = POSTS.find((p) => p.id === id);
   if (!post) return [];
   const tags = new Set(post.tags);
-  const time = (p: Post) => new Date(p.postedAt).getTime();
+  const time = (p: Post) => new Date(p.publishedAt).getTime();
   const others = POSTS.filter((p) => p.id !== id && DETAILS[p.id]).sort((a, b) => time(b) - time(a));
 
   const shared = (p: Post) => p.tags.filter((t) => tags.has(t)).length;
