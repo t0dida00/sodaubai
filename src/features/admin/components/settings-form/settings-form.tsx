@@ -14,7 +14,7 @@ import { toast, withToast } from "@/components/ui/toast";
 import { Section } from "@/components/ui/section";
 import { AI_ENABLED } from "@/lib/features";
 import { formatDateTime } from "@/lib/format";
-import type { SettingsResponse } from "@/types/admin";
+import { CHECK_PLATFORMS, CHECK_PLATFORM_LABEL, type SettingsResponse } from "@/types/admin";
 import {
   saveSettings,
   saveTelegramToken,
@@ -140,6 +140,27 @@ export function SettingsForm({ settings }: { settings: SettingsResponse }) {
               </p>
             </Field>
           </div>
+          <fieldset className="mt-5">
+            <legend className="text-[13px] font-medium text-ink">Links that can be checked</legend>
+            <p className="mt-1 text-[13px] text-muted">
+              The platforms &ldquo;Check&rdquo; may read a suggested post from. A link on any other site is refused at
+              once, without opening a browser for it.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+              {CHECK_PLATFORMS.map((p) => (
+                <label key={p} className="flex items-center gap-2 text-[15px]">
+                  <input
+                    type="checkbox"
+                    name="checkPlatforms"
+                    value={p}
+                    defaultChecked={settings.checkPlatforms.includes(p)}
+                    className="size-4 accent-brand"
+                  />
+                  {CHECK_PLATFORM_LABEL[p]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </Section>
 
         <Section title="Telegram notifications" className="mt-10">

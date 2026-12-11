@@ -172,6 +172,7 @@ describe("operations forms", () => {
           ["telegramEnabled", "on"],
           ["telegramChatId", " -100123 "],
           ["siteUrl", "https://sodaubai.vn/"],
+          ["checkPlatforms", "threads"],
         ]),
       ),
     ).toEqual({
@@ -183,6 +184,8 @@ describe("operations forms", () => {
       telegramEnabled: true,
       telegramChatId: "-100123",
       siteUrl: "https://sodaubai.vn",
+      // An unticked box sends nothing, so only the platforms ticked come back.
+      checkPlatforms: ["threads"],
     });
   });
 });

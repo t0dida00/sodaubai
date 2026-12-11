@@ -203,6 +203,7 @@ export function settings(overrides: Partial<SettingsResponse> = {}): SettingsRes
     hfModel: "",
     defaultCrawlIntervalMinutes: 60,
     searchLogRetentionDays: 90,
+    checkPlatforms: ["facebook", "threads"],
     telegramEnabled: true,
     telegramChatId: "",
     siteUrl: "",

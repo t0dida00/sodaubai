@@ -41,6 +41,8 @@ describe("SettingsForm", () => {
       telegramEnabled: "on",
       telegramChatId: "",
       siteUrl: "",
+      // fromEntries keeps the last of a repeated name; the whole list has its own test
+      checkPlatforms: "threads",
     });
   });
 
@@ -65,6 +67,8 @@ describe("SettingsForm", () => {
       telegramEnabled: "on",
       telegramChatId: "",
       siteUrl: "",
+      // fromEntries keeps the last of a repeated name; the whole list has its own test
+      checkPlatforms: "threads",
     });
     await waitFor(() => expect(toasts()).toEqual(["Settings saved"]));
   });
@@ -94,6 +98,23 @@ describe("SettingsForm", () => {
     expect(fd.get("telegramEnabled")).toBe("on");
     expect(fd.get("telegramChatId")).toBe("-100123");
     expect(fd.get("siteUrl")).toBe("https://sodaubai.vn");
+  });
+
+  // "Check" on a post request only reads a link from a platform ticked here; any other
+  // site is refused at once, without opening a browser for it.
+  it("saves which platforms a suggested link may be read from", async () => {
+    const user = userEvent.setup();
+    render(<SettingsForm settings={settings({ checkPlatforms: ["facebook", "threads"] })} />);
+    // Both start ticked, from the saved values.
+    expect(screen.getByRole("checkbox", { name: "Facebook" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Threads" })).toBeChecked();
+
+    await user.click(screen.getByRole("checkbox", { name: "Facebook" }));
+    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    await vi.waitFor(() => expect(saveSettings).toHaveBeenCalled());
+    const fd = vi.mocked(saveSettings).mock.calls.at(-1)![1] as FormData;
+    // An unticked box sends nothing, so only Threads is left.
+    expect(fd.getAll("checkPlatforms")).toEqual(["threads"]);
   });
 
   it("saves the bot token on its own without ever showing it, removes it, and sends a test message", async () => {

@@ -1,3 +1,4 @@
+import { CHECK_PLATFORMS } from "@/types/admin";
 import type { BotInput, ChannelInput, LinkInput, NewsSourceInput, NewPostInput, PostUpdate, Settings } from "@/types/admin";
 import { CATEGORY_LABEL } from "@/lib/constants";
 import type { Category, VerifyStatus } from "@/types/post";
@@ -122,5 +123,7 @@ export function parseSettingsForm(fd: FormData): Settings {
     telegramEnabled: fd.get("telegramEnabled") === "on",
     telegramChatId: text(fd, "telegramChatId"),
     siteUrl: text(fd, "siteUrl").replace(/\/+$/, ""),
+    // Unchecked boxes send nothing, so the platforms left out are simply absent.
+    checkPlatforms: CHECK_PLATFORMS.filter((p) => fd.getAll("checkPlatforms").includes(p)),
   };
 }
