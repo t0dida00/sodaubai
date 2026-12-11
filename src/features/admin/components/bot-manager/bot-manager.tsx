@@ -1,6 +1,6 @@
 "use client";
 
-import { PauseIcon, PencilSimpleIcon, PlayIcon, PlusIcon, SignInIcon, UserGearIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { PauseIcon, PencilSimpleIcon, PlayIcon, PlusIcon, ShieldCheckIcon, SignInIcon, UserGearIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { startTransition, useActionState, useState, useTransition, type FormEvent } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { toast, withToast } from "@/components/ui/toast";
@@ -8,7 +8,7 @@ import { DataTable, type Column } from "@/components/ui/data-table";
 import { State } from "@/components/ui/state";
 import { formatDateTime } from "@/lib/format";
 import type { BotAccount } from "@/types/admin";
-import { loginBot, saveBot, setBotStatus, type ActionState } from "../../actions";
+import { checkBot, loginBot, saveBot, setBotStatus, type ActionState } from "../../actions";
 import { Field, inputClass } from "../fields";
 import { BotStatusBadge } from "../marks";
 import { BotCsv } from "./bot-csv";
@@ -166,7 +166,26 @@ function BotActions({ bot: b, editing, onEdit }: { bot: BotAccount; editing: boo
       if (!result.error) toast("Account logged in");
     });
 
+  // "Check login": opens the platform with the account's stored session and says whether it still works. An
+  // expired session or a checkpoint otherwise only shows up when the next crawl fails.
+  const [checking, startCheck] = useTransition();
+  const check = () =>
+    startCheck(async () => {
+      const result = await checkBot(b.id);
+      setError(result.error);
+      if (result.error || !result.check) return;
+      // A refused account has just been stopped by the backend: its row says so, the toast says why.
+      toast(result.check.message);
+    });
+
   if (editing) return <span className="text-[13px] text-muted">Editing</span>;
+  if (checking) {
+    return (
+      <p role="status" className="ml-auto text-right text-[13px] text-ink">
+        Checking the login…
+      </p>
+    );
+  }
   if (loggingIn) {
     return (
       <p role="status" className="ml-auto max-w-[260px] text-right text-[13px] text-ink">
@@ -191,6 +210,13 @@ function BotActions({ bot: b, editing, onEdit }: { bot: BotAccount; editing: boo
       ) : (
         /* Icons only: each one's name is its tooltip and its label for screen readers */
         <div className="flex justify-end gap-1.5">
+          <IconButton
+            label="Check login"
+            icon={<ShieldCheckIcon size={16} aria-hidden />}
+            onClick={check}
+            disabled={pending}
+            aria-describedby={`bot-${b.id}`}
+          />
           <IconButton
             label="Log in"
             icon={<SignInIcon size={16} aria-hidden />}

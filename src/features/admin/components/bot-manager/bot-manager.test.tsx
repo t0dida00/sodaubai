@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useToastStore } from "@/components/ui/toast";
-import { loginBot, saveBot, setBotStatus } from "@/features/admin/actions";
+import { checkBot, loginBot, saveBot, setBotStatus } from "@/features/admin/actions";
 import { bot } from "@/test/admin-fixtures";
 import { BotManager } from "./bot-manager";
 
@@ -10,6 +10,7 @@ vi.mock("@/features/admin/actions", () => ({
   saveBot: vi.fn(async () => ({ doneAt: 1 })),
   setBotStatus: vi.fn(async () => ({ doneAt: 1 })),
   loginBot: vi.fn(async () => ({ doneAt: 1 })),
+  checkBot: vi.fn(async () => ({ check: { loggedIn: true, status: "active", message: "The account is still logged in." }, doneAt: 1 })),
   importBots: vi.fn(async () => ({})),
 }));
 
@@ -23,6 +24,41 @@ const blocked = bot({
 });
 
 describe("BotManager", () => {
+  // A session can expire or hit a checkpoint at any time; without this button that only
+  // shows up when the next crawl fails.
+  it("checks whether an account is still logged in, and says what it found", async () => {
+    const user = userEvent.setup();
+    render(<BotManager bots={[bot()]} />);
+
+    await user.click(screen.getByRole("button", { name: "Check login" }));
+
+    expect(checkBot).toHaveBeenCalledWith(1);
+    await waitFor(() => expect(useToastStore.getState().toasts.at(-1)?.message).toBe("The account is still logged in."));
+  });
+
+  it("reports a session that is gone", async () => {
+    const user = userEvent.setup();
+    vi.mocked(checkBot).mockResolvedValueOnce({
+      check: { loggedIn: false, status: "error", message: "The login session is gone: the account must be logged in again." },
+      doneAt: 1,
+    });
+    render(<BotManager bots={[bot()]} />);
+
+    await user.click(screen.getByRole("button", { name: "Check login" }));
+
+    await waitFor(() => expect(useToastStore.getState().toasts.at(-1)?.message).toMatch(/session is gone/));
+  });
+
+  it("shows the backend's message when the check could not run", async () => {
+    const user = userEvent.setup();
+    vi.mocked(checkBot).mockResolvedValueOnce({ error: "A crawl is running, try again in a few minutes" });
+    render(<BotManager bots={[bot()]} />);
+
+    await user.click(screen.getByRole("button", { name: "Check login" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("A crawl is running");
+  });
+
   beforeEach(() => vi.clearAllMocks());
 
   it("shows #, account, bot name, status, secret, last used and last updated", () => {

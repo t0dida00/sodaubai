@@ -14,6 +14,7 @@ import type {
   ActivityCategory,
   AdminPost,
   AdminState,
+  BotCheck,
   BotImportResult,
   BotInput,
   ChannelImportResult,
@@ -317,6 +318,23 @@ export async function crawlStatus(): Promise<{ crawls?: CrawlStatus[] }> {
  */
 export async function loginBot(id: number): Promise<ActionState> {
   return change((token) => adminApi.loginBot(token, id));
+}
+
+/**
+ * Checks whether a bot account's stored session is still good ("Check login"), without crawling anything: an
+ * expired session or a checkpoint otherwise only shows up when the next crawl fails. An account the platform
+ * refuses is stopped by the backend, so the list is refreshed either way.
+ */
+export async function checkBot(id: number): Promise<ActionState & { check?: BotCheck }> {
+  const token = await requireToken();
+  let check: BotCheck;
+  try {
+    check = await adminApi.checkBot(token, id);
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+  refresh();
+  return { check, doneAt: Date.now() };
 }
 
 /**

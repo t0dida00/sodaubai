@@ -8,6 +8,7 @@ import type {
   AdminState,
   AutomationOverview,
   BotAccount,
+  BotCheck,
   BotImportResult,
   BotImportRow,
   BotInput,
@@ -220,6 +221,11 @@ export const adminApi = {
     request<BotAccount>(`/bots/${id}`, { method: "PUT", token, body: input }),
   /** Opens a login window on the backend's machine and waits (minutes) until a person has logged the account in. */
   loginBot: (token: string, id: number) => request<void>(`/bots/${id}/login`, { method: "POST", token }),
+  /**
+   * Opens the platform with the account's stored session and reports whether it is still logged in ("Check login").
+   * Nothing is crawled. An account the platform refuses is stopped, as a crawl finding it would stop it.
+   */
+  checkBot: (token: string, id: number) => request<BotCheck>(`/bots/${id}/check`, { method: "POST", token }),
   /** Adds accounts in bulk, all or nothing (see BotImportResult); they start paused. */
   importBots: (token: string, rows: BotImportRow[]) =>
     request<BotImportResult>("/bots/import", { method: "POST", token, body: { rows } }),

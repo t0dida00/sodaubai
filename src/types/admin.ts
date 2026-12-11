@@ -285,6 +285,16 @@ export interface NewsSourceInput {
 }
 
 /** A crawler account. Only the name of the secret on the crawler host is stored, never cookies or passwords. */
+/** What "Check login" found: whether the account's stored session still works. */
+export interface BotCheck {
+  /** True only when the platform showed the account its own page. */
+  loggedIn: boolean;
+  /** The account's status after the check; unchanged while it is logged in. */
+  status: BotStatus;
+  /** What was found, in the editor's words. */
+  message: string;
+}
+
 export interface BotAccount {
   id: number;
   /** The bot's own name in the admin. */
