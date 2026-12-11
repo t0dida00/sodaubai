@@ -95,11 +95,12 @@ export type AuditEntry = { editor: string; at: string } & (
 );
 
 /** Everything an editor needs to review a post. */
-export interface AdminPost extends Omit<PostDetail, "media"> {
+export interface AdminPost extends Omit<PostDetail, "media" | "publishedAt"> {
   state: AdminState;
   origin: PostOrigin;
   createdAt: string;
   updatedAt: string;
+  /** When it was published; null while it is a draft, so it narrows PostDetail's own publishedAt. */
   publishedAt: string | null;
   reviewedAt: string | null;
   reviewedBy: string | null;
@@ -391,7 +392,22 @@ export interface Settings {
   telegramChatId: string;
   /** Public address of the site, for links in notifications; "" when not set. */
   siteUrl: string;
+  /**
+   * The platforms a suggested link may be read from with "Check" on a post request. A link on any other site is
+   * refused before a browser is opened, so the editor is told at once instead of waiting out a fetch.
+   */
+  checkPlatforms: CheckPlatform[];
 }
+
+/** The platforms the crawler can read; the same list as the backend's setting.Platforms. */
+export const CHECK_PLATFORMS = ["facebook", "threads"] as const;
+export type CheckPlatform = (typeof CHECK_PLATFORMS)[number];
+
+/** What each platform is called in the admin. */
+export const CHECK_PLATFORM_LABEL: Record<CheckPlatform, string> = {
+  facebook: "Facebook",
+  threads: "Threads",
+};
 
 export interface SettingsResponse extends Settings {
   updatedAt: string | null;
@@ -447,6 +463,14 @@ export interface PostRequest {
   handledBy: string;
   /** When an open request is dismissed by the system; null once handled. */
   expiresAt: string | null;
+  /** How the background read of this link is going: "" when none was asked for. */
+  checkState: "" | "queued" | "running";
+  /** When the last read ended; null when none has. */
+  checkedAt: string | null;
+  /** What the last read said when it failed; "" when it worked. */
+  checkError: string;
+  /** The draft the last read made; "" when it made none. */
+  postId: string;
 }
 
 export interface PostRequestList {
@@ -455,6 +479,8 @@ export interface PostRequestList {
   page: number;
   pageSize: number;
   counts: Record<PostRequestStatus, number>;
+  /** How many open requests "Check all" would read: those not waiting, being read, or read once. Every page, not this one. */
+  checkable: number;
 }
 
 

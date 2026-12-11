@@ -226,6 +226,21 @@ export const adminApi = {
    * Nothing is crawled. An account the platform refuses is stopped, as a crawl finding it would stop it.
    */
   checkBot: (token: string, id: number) => request<BotCheck>(`/bots/${id}/check`, { method: "POST", token }),
+  /**
+   * Asks for a post request's link to be read ("Check"). It answers at once: a worker reads the link in the
+   * background (a read drives a browser for about half a minute) and the list shows how it is going, the way it
+   * shows a crawl.
+   */
+  checkPostRequest: (token: string, id: number, botId: number) =>
+    request<{ queued: boolean }>(`/post-requests/${id}/check`, { method: "POST", token, body: { botId } }),
+
+  /**
+   * Asks for every open request that has not been read yet ("Check all"). The worker reads them one after
+   * another, so the presses queue up instead of fighting over the browser. Answers how many were queued.
+   */
+  checkPostRequests: (token: string, botId: number) =>
+    request<{ queued: number }>("/post-requests/check", { method: "POST", token, body: { botId } }),
+
   /** Adds accounts in bulk, all or nothing (see BotImportResult); they start paused. */
   importBots: (token: string, rows: BotImportRow[]) =>
     request<BotImportResult>("/bots/import", { method: "POST", token, body: { rows } }),

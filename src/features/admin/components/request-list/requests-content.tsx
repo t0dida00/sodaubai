@@ -1,7 +1,7 @@
 import { POST_REQUEST_STATUS_LABEL } from "@/lib/constants";
 import { AdminApiError, adminApi } from "@/server/admin-api";
 import { getEditor } from "@/server/admin-session";
-import type { PostRequestList, PostRequestStatus } from "@/types/admin";
+import type { BotAccount, PostRequestList, PostRequestStatus } from "@/types/admin";
 import { LoadError } from "../admin-page";
 import { RequestListView, requestsHref } from "./request-list";
 
@@ -21,7 +21,10 @@ export async function RequestsContent({ searchParams }: { searchParams: Promise<
     if (!(error instanceof AdminApiError)) throw error;
     return <LoadError title="Could not load the requests" message={error.message} retryHref={requestsHref(status, page)} />;
   }
-  return <RequestListView data={data} status={status} />;
+  // Checking a Facebook link reads it with an account an editor picks, so the list needs them.
+  // A failure here only leaves the picker empty: the rest of the page still works.
+  const bots: BotAccount[] = await adminApi.listBots(token).catch(() => []);
+  return <RequestListView data={data} status={status} bots={bots} />;
 }
 
 /** Open requests, next to "Post requests" in the sidebar; nothing when there are none or the count fails. */

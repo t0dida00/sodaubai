@@ -2,6 +2,7 @@
 
 import { ArrowCounterClockwiseIcon, ArrowUpRightIcon, MagnifyingGlassIcon, MegaphoneIcon, XIcon } from "@phosphor-icons/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -17,9 +18,10 @@ import {
   SYSTEM_ACTOR,
 } from "@/lib/constants";
 import { formatDateTime } from "@/lib/format";
-import type { PostRequest, PostRequestList, PostRequestStatus } from "@/types/admin";
-import { decidePostRequests } from "../../actions";
+import type { BotAccount, PostRequest, PostRequestList, PostRequestStatus } from "@/types/admin";
+import { checkPostRequest, checkPostRequests, decidePostRequests } from "../../actions";
 import { sourceName } from "../../lib/source";
+import { BotPicker } from "./bot-picker";
 
 const STATUSES = Object.keys(POST_REQUEST_STATUS_LABEL) as PostRequestStatus[];
 
@@ -50,6 +52,19 @@ export function isWebAddress(url: string) {
   }
 }
 
+/** How often the list is reloaded while a link is being read in the background. */
+export const CHECK_POLL_MS = 3000;
+
+/**
+ * Whether reading this link needs the account an editor picked. A Facebook post does: it is visible to some
+ * accounts and not others (a closed group, a blocked profile), so only a person can say which session opens it.
+ * A Threads post does not — any active account reads a public post the same way. The backend decides the same
+ * way (`crawler.Service.NeedsBot`); this only decides whether to ask before sending.
+ */
+export function needsBot(url: string) {
+  return sourceName(url) === "Facebook";
+}
+
 const linkId = (r: PostRequest) => `request-${r.id}`;
 const plural = (n: number) => `${n} request${n === 1 ? "" : "s"}`;
 
@@ -77,10 +92,28 @@ function SelectAll({ checked, some, onChange }: { checked: boolean; some: boolea
  * "Check" (not built yet: it only says so) and "Dismiss". The source is the link's platform (Facebook, Threads,
  * Instagram…; `sourceName`), or its site's host.
  */
-export function RequestListView({ data, status }: { data: PostRequestList; status: PostRequestStatus }) {
+export function RequestListView({
+  data,
+  status,
+  bots = [],
+}: {
+  data: PostRequestList;
+  status: PostRequestStatus;
+  bots?: BotAccount[];
+}) {
   const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set());
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
+
+  // While a link is being read in the background, reload the list so the row follows it and
+  // shows what the read ended with, the way the channels page follows a crawl.
+  const router = useRouter();
+  const reading = data.items.some((r) => r.checkState !== "");
+  useEffect(() => {
+    if (!reading) return;
+    const timer = setInterval(() => router.refresh(), CHECK_POLL_MS);
+    return () => clearInterval(timer);
+  }, [reading, router]);
 
   // Requests that left the page (changed, or another page was opened) are no longer chosen
   const rows = data.items;
@@ -92,6 +125,33 @@ export function RequestListView({ data, status }: { data: PostRequestList; statu
     else next.delete(id);
     setChosen(next);
   };
+
+  // "Check": asks for the link to be read. It returns at once — a worker opens the post in the background
+  // (about half a minute) and the row shows how it is going, the way a channel's row shows a crawl.
+  // Which dialog is open, if any: one request to read, or "Check all".
+  const [picking, setPicking] = useState<PostRequest | "all">();
+
+  const check = (r: PostRequest, botId = 0) =>
+    start(async () => {
+      setError(undefined);
+      const result = await checkPostRequest(r.id, botId);
+      setError(result.error);
+      if (!result.error) toast("Reading the post…");
+    });
+
+  // "Check all": queues every open request nobody has read, over every page. The worker reads them
+  // one after another, so this only says how many are waiting.
+  const checkAll = (botId = 0) =>
+    start(async () => {
+      setError(undefined);
+      const result = await checkPostRequests(botId);
+      setError(result.error);
+      if (result.queued !== undefined) toast(`Reading ${plural(result.queued)}…`);
+    });
+
+  // A Facebook post is visible to some accounts and not others, so the editor says which
+  // session should open it; a Threads post reads the same for any account, so none is asked for.
+  const press = (r: PostRequest) => (needsBot(r.url) ? setPicking(r) : check(r));
 
   const decide = (ids: number[], to: PostRequestStatus) =>
     start(async () => {
@@ -202,6 +262,18 @@ export function RequestListView({ data, status }: { data: PostRequestList; statu
             </p>
           )}
           {r.expiresAt && <p className="text-[13px] text-warn">Auto-dismissed at {formatDateTime(r.expiresAt)}</p>}
+          {/* How the background read is going, and what it ended with */}
+          {r.checkState !== "" && (
+            <p role="status" className="text-[13px] text-ink">
+              {r.checkState === "running" ? "Reading the post…" : "Waiting to read…"}
+            </p>
+          )}
+          {r.checkState === "" && r.checkError !== "" && <p className="text-[13px] text-danger">{r.checkError}</p>}
+          {r.checkState === "" && r.postId !== "" && (
+            <Link href={`/admin/posts/${r.postId}`} className="text-[13px] text-brand hover:underline">
+              Open the draft
+            </Link>
+          )}
         </>
       ),
     },
@@ -213,13 +285,13 @@ export function RequestListView({ data, status }: { data: PostRequestList; statu
       cell: (r) => (
         /* Icons only: each one's name is its tooltip and its label for screen readers */
         <div className="flex justify-end gap-2">
-          {r.status === "open" && (
-            // Not built yet: says so instead of doing nothing silently
+          {r.status === "open" && r.checkState === "" && (
             <IconButton
               label="Check"
               icon={<MagnifyingGlassIcon size={16} aria-hidden />}
               aria-describedby={linkId(r)}
-              onClick={() => toast("Check is not available yet")}
+              disabled={pending}
+              onClick={() => press(r)}
             />
           )}
           {NEXT[r.status].map((to) => (
@@ -240,6 +312,24 @@ export function RequestListView({ data, status }: { data: PostRequestList; statu
 
   return (
     <>
+      {picking !== undefined && (
+        <BotPicker
+          bots={bots}
+          title={picking === "all" ? "Read every open request" : "Read this post"}
+          description={
+            picking === "all"
+              ? "Every open request nobody has read is read with this account. A post is visible to some accounts and not others."
+              : "A Facebook post is visible to some accounts and not others, so choose the one that can see it."
+          }
+          onClose={() => setPicking(undefined)}
+          onPick={(botId) => {
+            const target = picking;
+            setPicking(undefined);
+            if (target === "all") checkAll(botId);
+            else if (target) check(target, botId);
+          }}
+        />
+      )}
       <nav aria-label="Request status" className="mt-5 border-b border-line">
         <ul className="-mb-px flex gap-6 overflow-x-auto">
           {STATUSES.map((value) => {
@@ -282,6 +372,12 @@ export function RequestListView({ data, status }: { data: PostRequestList; statu
       ) : (
         <>
           <div role="group" aria-label="Bulk actions" className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-2">
+            {/* Reads every open request nobody has read yet, however many pages they are spread over */}
+            {status === "open" && data.checkable > 0 && (
+              <Button size="sm" variant="secondary" disabled={pending} onClick={() => setPicking("all")}>
+                {`Check all (${data.checkable})`}
+              </Button>
+            )}
             {count === 0 ? (
               <p className="text-sm text-muted">Select requests to act on them together</p>
             ) : (

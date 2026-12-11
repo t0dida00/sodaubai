@@ -338,6 +338,38 @@ export async function checkBot(id: number): Promise<ActionState & { check?: BotC
 }
 
 /**
+ * Asks for a post request's link to be read ("Check"). It returns as soon as the read is recorded: a worker opens the
+ * post in the background and the list shows how it is going, the way it shows a crawl. The draft it makes goes through
+ * the classifier and the analysis agents like a crawled post, and deciding that draft settles the request.
+ */
+/**
+ * Asks for every open request that has not been read yet ("Check all"), read with the crawler account the
+ * editor chose. It returns at once with how many were queued; the worker reads them one after another and each
+ * row follows its own read.
+ */
+export async function checkPostRequests(botId = 0): Promise<ActionState & { queued?: number }> {
+  const token = await requireToken();
+  try {
+    const { queued } = await adminApi.checkPostRequests(token, botId);
+    refresh();
+    return { queued, doneAt: Date.now() };
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+}
+
+export async function checkPostRequest(id: number, botId = 0): Promise<ActionState> {
+  const token = await requireToken();
+  try {
+    await adminApi.checkPostRequest(token, id, botId);
+  } catch (error) {
+    return failure(await signOutOn401(error));
+  }
+  refresh();
+  return { doneAt: Date.now() };
+}
+
+/**
  * Adds the crawler accounts of a CSV file (form field "file"), all or nothing, paused: `created` when they were
  * added, otherwise `errors` line by line (from reading the file or from the backend's checks), or `error` for the
  * file as a whole.
